@@ -10,7 +10,7 @@ import '../widgets/profile_photo_picker.dart';
 import '../widgets/section_card.dart';
 import 'student_edit_form.dart';
 
-/// Student profile page with view and edit modes.
+
 class StudentProfilePage extends StatefulWidget {
   const StudentProfilePage({super.key});
 
@@ -21,8 +21,7 @@ class StudentProfilePage extends StatefulWidget {
 class _StudentProfilePageState extends State<StudentProfilePage> {
   bool _editing = false;
 
-  /// Saves the chosen photo straight away.
-  /// It does not wait for the Save Profile button.
+
   void _onPhoto(Uint8List bytes) {
     final current = ProfileStore.instance.current;
 
