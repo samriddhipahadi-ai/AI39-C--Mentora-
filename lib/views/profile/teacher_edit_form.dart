@@ -18,7 +18,7 @@ class TeacherEditForm extends StatefulWidget {
 
   final UserProfile profile;
 
-  /// Called after a successful save, so the page can leave edit mode.
+
   final VoidCallback onDone;
 
   @override
@@ -84,7 +84,7 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
       return;
     }
 
-    // Start from the newest saved profile so a photo picked meanwhile is kept.
+
     final store = ProfileStore.instance;
     final base = store.current ?? widget.profile;
 
