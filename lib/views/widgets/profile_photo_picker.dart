@@ -9,8 +9,6 @@ import '../../theme/app_colors.dart';
 import 'profile_avatar.dart';
 
 /// Profile photo with a small camera badge.
-/// Tapping it opens the gallery.
-/// The selected photo is sent to onChanged as bytes.
 class ProfilePhotoPicker extends StatefulWidget {
   const ProfilePhotoPicker({
     super.key,
