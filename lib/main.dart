@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:mentora/services/user_repository.dart';
+import 'package:mentora/firebase_options.dart';
+import 'package:mentora/services/teacher_seeder.dart';
 
 import 'package:mentora/views/dashboard/dashboard_shell.dart';
 import 'package:mentora/views/account_registration_page.dart';
@@ -6,7 +11,25 @@ import 'package:mentora/views/welcome_page.dart';
 import 'package:mentora/views/sign_in_page.dart';
 import 'package:mentora/views/forget_password_page.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Profiles are now saved in and loaded from Firestore.
+  UserRepository.instance = FirestoreUserRepository();
+
+  // Debug only: fills the teachers collection the first time.
+  if (kDebugMode) {
+    try {
+      await TeacherSeeder.seedIfEmpty();
+    } catch (e) {
+      debugPrint('Seeding skipped: $e');
+    }
+  }
+
   runApp(const MentoraApp());
 }
 
@@ -26,6 +49,7 @@ class MentoraApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: pale,
+
         // DM Sans for all body text (turned off in tests, they have no internet).
 
         colorScheme: ColorScheme.fromSeed(

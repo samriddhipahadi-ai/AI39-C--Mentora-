@@ -6,6 +6,7 @@ import 'widgets/form_field_box.dart';
 import '../models/account_role.dart';
 import '../models/user_profile.dart';
 import '../services/profile_store.dart';
+import '../services/user_repository.dart';
 import '../theme/app_text_styles.dart';
 
 class SignInPage extends StatefulWidget {
@@ -29,20 +30,42 @@ class _SignInPageState extends State<SignInPage> {
 
   Future<void> _signIn() async {
     if (!_key.currentState!.validate()) return;
+
+    // 1. Sign in with Firebase Authentication.
+    final ok =
     await _auth.signIn(email: _email.text.trim(), password: _password.text);
     if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_auth.lastError ?? 'Could not sign in.')));
+      return;
+    }
 
-    // TODO(backend): continue only when the real sign-in works, and read the
-    // role from the database. Until then, a new account (just registered) is
-    // reused, otherwise the person picks a role by hand.
-    final profile = ProfileStore.instance.current ?? await _pickDemoRole();
-    if (profile == null || !mounted) return;
+    // 2. Read the saved profile (and its role) from Firestore.
+    UserProfile? profile;
+    try {
+      profile = await UserRepository.instance.load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not load your profile. Try again.')));
+      return;
+    }
+    if (!mounted) return;
+
+    // 3. An account with no saved profile: ask for the role once, then save it.
+    if (profile == null) {
+      profile = await _pickDemoRole();
+      if (profile == null || !mounted) return;
+      await UserRepository.instance.save(profile);
+    }
+    if (!mounted) return;
 
     ProfileStore.instance.signIn(profile);
     Navigator.pushNamedAndRemoveUntil(context, '/dashboard', (route) => false);
   }
 
-  /// Temporary: there is no backend, so ask which dashboard to open.
+  /// Only used when an account has no saved profile: ask which dashboard to open.
   Future<UserProfile?> _pickDemoRole() {
     final email = _email.text.trim();
     return showModalBottomSheet<UserProfile>(
@@ -54,9 +77,9 @@ class _SignInPageState extends State<SignInPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Demo sign-in', style: AppText.sectionTitle),
+              Text('Choose your role', style: AppText.sectionTitle),
               const SizedBox(height: 6),
-              Text('There is no backend yet. Choose which dashboard to open.',
+              Text('We could not find a saved profile for this account.',
                   style: AppText.body),
               const SizedBox(height: 16),
               SizedBox(
