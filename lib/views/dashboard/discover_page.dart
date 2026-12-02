@@ -11,7 +11,7 @@ import 'demo_data.dart';
 import 'widgets/list_tiles.dart';
 import 'widgets/page_header.dart';
 
-/// Student "Discover" tab: search teachers and classes (Figma: "Learn your way.").
+/// Student "Discover" tab: search real teachers from Firebase.
 class DiscoverPage extends StatefulWidget {
   const DiscoverPage({super.key});
 
@@ -21,17 +21,21 @@ class DiscoverPage extends StatefulWidget {
 
 class _DiscoverPageState extends State<DiscoverPage> {
   static const _allSubjects = 'All subjects';
-  static const _subjects = [
-    _allSubjects,
-    'Chemistry',
-    'English',
-    'Mathematics',
-    'Physics',
-  ];
+  static const _subjects = [_allSubjects, ...TeacherOptions.subjects];
 
   final _search = TextEditingController();
   String _subject = _allSubjects;
   bool _showTeachers = true;
+
+  List<Teacher> _teachers = [];
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
 
   @override
   void dispose() {
@@ -39,10 +43,35 @@ class _DiscoverPageState extends State<DiscoverPage> {
     super.dispose();
   }
 
-  bool _matches(String text, String subject) {
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final list = await TeacherRepository.instance.fetchTeachers();
+      if (!mounted) return;
+      setState(() {
+        _teachers = list;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
+    }
+  }
+
+  String? get _subjectOrNull => _subject == _allSubjects ? null : _subject;
+
+  /// Classes are still demo data, so they are filtered here.
+  bool _classMatches(DemoClass c) {
     final query = _search.text.trim().toLowerCase();
-    final subjectOk = _subject == _allSubjects || _subject == subject;
-    final textOk = query.isEmpty || text.toLowerCase().contains(query);
+    final subjectOk = _subjectOrNull == null || _subject == c.subject;
+    final textOk =
+        query.isEmpty || '${c.title} ${c.detail}'.toLowerCase().contains(query);
     return subjectOk && textOk;
   }
 
@@ -71,17 +100,62 @@ class _DiscoverPageState extends State<DiscoverPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final teachers = [
-      for (final t in demoTeachers)
-        if (_matches('${t.name} ${t.qualification}', t.subject)) t,
-    ];
+  List<Widget> _teacherResults() {
+    if (_loading) {
+      return [
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 40),
+          child: Center(
+            child: CircularProgressIndicator(color: AppColors.navy),
+          ),
+        ),
+      ];
+    }
+    if (_failed) {
+      return [
+        const EmptyState(
+          title: 'Could not load teachers',
+          message: 'Check your internet connection and try again.',
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: _load, child: const Text('Try again')),
+      ];
+    }
+
+    final results = TeacherSearch.apply(
+      _teachers,
+      query: _search.text,
+      subject: _subjectOrNull,
+    );
+    if (results.isEmpty) {
+      return [
+        const EmptyState(
+          title: 'No teachers found',
+          message: 'Try a different name or subject.',
+        ),
+      ];
+    }
+    return [for (final t in results) TeacherTile(teacher: t)];
+  }
+
+  List<Widget> _classResults() {
     final classes = [
       for (final c in demoClasses)
-        if (_matches('${c.title} ${c.detail}', c.subject)) c,
+        if (_classMatches(c)) c,
     ];
+    if (classes.isEmpty) {
+      return [
+        const EmptyState(
+          title: 'No classes found',
+          message: 'Published classes will appear here.',
+        ),
+      ];
+    }
+    return [for (final c in classes) ClassTile(item: c)];
+  }
 
+  @override
+  Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
@@ -112,28 +186,14 @@ class _DiscoverPageState extends State<DiscoverPage> {
         const SizedBox(height: 16),
         Row(
           children: [
-            _tab('Teachers', _showTeachers, () => setState(() => _showTeachers = true)),
-            _tab('Classes', !_showTeachers, () => setState(() => _showTeachers = false)),
+            _tab('Teachers', _showTeachers,
+                    () => setState(() => _showTeachers = true)),
+            _tab('Classes', !_showTeachers,
+                    () => setState(() => _showTeachers = false)),
           ],
         ),
         const SizedBox(height: 16),
-        if (_showTeachers) ...[
-          if (teachers.isEmpty)
-            const EmptyState(
-              title: 'No teachers found',
-              message: 'Try a different name or subject.',
-            )
-          else
-            for (final t in teachers) TeacherTile(teacher: t),
-        ] else ...[
-          if (classes.isEmpty)
-            const EmptyState(
-              title: 'No classes found',
-              message: 'Published classes will appear here.',
-            )
-          else
-            for (final c in classes) ClassTile(item: c),
-        ],
+        ..._showTeachers ? _teacherResults() : _classResults(),
       ],
     );
   }
