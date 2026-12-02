@@ -6,12 +6,14 @@ import '../../services/teacher_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/teacher_search.dart';
+import '../../utils/teacher_sort.dart';
 import '../widgets/empty_state.dart';
 import 'demo_data.dart';
 import 'widgets/list_tiles.dart';
 import 'widgets/page_header.dart';
+import 'widgets/teacher_detail_sheet.dart';
 
-/// Student "Discover" tab: search real teachers from Firebase.
+/// Student "Discover" tab: search, sort and open real teachers from Firebase.
 class DiscoverPage extends StatefulWidget {
   const DiscoverPage({super.key});
 
@@ -25,6 +27,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
 
   final _search = TextEditingController();
   String _subject = _allSubjects;
+  TeacherSort _sort = TeacherSort.topRated;
   bool _showTeachers = true;
 
   List<Teacher> _teachers = [];
@@ -100,6 +103,20 @@ class _DiscoverPageState extends State<DiscoverPage> {
     );
   }
 
+  Widget _sortChips() {
+    return Wrap(
+      spacing: 8,
+      children: [
+        for (final option in TeacherSort.values)
+          ChoiceChip(
+            label: Text(option.label),
+            selected: _sort == option,
+            onSelected: (_) => setState(() => _sort = option),
+          ),
+      ],
+    );
+  }
+
   List<Widget> _teacherResults() {
     if (_loading) {
       return [
@@ -122,12 +139,12 @@ class _DiscoverPageState extends State<DiscoverPage> {
       ];
     }
 
-    final results = TeacherSearch.apply(
+    final found = TeacherSearch.apply(
       _teachers,
       query: _search.text,
       subject: _subjectOrNull,
     );
-    if (results.isEmpty) {
+    if (found.isEmpty) {
       return [
         const EmptyState(
           title: 'No teachers found',
@@ -135,7 +152,19 @@ class _DiscoverPageState extends State<DiscoverPage> {
         ),
       ];
     }
-    return [for (final t in results) TeacherTile(teacher: t)];
+
+    final results = TeacherSorter.apply(found, _sort);
+    return [
+      _sortChips(),
+      const SizedBox(height: 8),
+      Text(
+        '${results.length} teacher${results.length == 1 ? '' : 's'} found',
+        style: AppText.small,
+      ),
+      const SizedBox(height: 12),
+      for (final t in results)
+        TeacherTile(teacher: t, onTap: () => showTeacherDetail(context, t)),
+    ];
   }
 
   List<Widget> _classResults() {
@@ -156,45 +185,51 @@ class _DiscoverPageState extends State<DiscoverPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-      children: [
-        const PageHeader(
-          eyebrow: 'Find the right mentor',
-          title: 'Learn your way.',
-          subtitle:
-          'Discover approved teachers and published classes matched to your education system, stream and subjects.',
-          centered: true,
-        ),
-        TextField(
-          controller: _search,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search),
-            hintText: 'Search teachers, classes or subjects',
+    // Pull down to load the teachers again.
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        children: [
+          const PageHeader(
+            eyebrow: 'Find the right mentor',
+            title: 'Learn your way.',
+            subtitle:
+            'Discover approved teachers and published classes matched to your education system, stream and subjects.',
+            centered: true,
           ),
-        ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: _subject,
-          isExpanded: true,
-          items: [
-            for (final s in _subjects) DropdownMenuItem(value: s, child: Text(s)),
-          ],
-          onChanged: (v) => setState(() => _subject = v ?? _allSubjects),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            _tab('Teachers', _showTeachers,
-                    () => setState(() => _showTeachers = true)),
-            _tab('Classes', !_showTeachers,
-                    () => setState(() => _showTeachers = false)),
-          ],
-        ),
-        const SizedBox(height: 16),
-        ..._showTeachers ? _teacherResults() : _classResults(),
-      ],
+          TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Search teachers, classes or subjects',
+            ),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _subject,
+            isExpanded: true,
+            items: [
+              for (final s in _subjects)
+                DropdownMenuItem(value: s, child: Text(s)),
+            ],
+            onChanged: (v) => setState(() => _subject = v ?? _allSubjects),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              _tab('Teachers', _showTeachers,
+                      () => setState(() => _showTeachers = true)),
+              _tab('Classes', !_showTeachers,
+                      () => setState(() => _showTeachers = false)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ..._showTeachers ? _teacherResults() : _classResults(),
+        ],
+      ),
     );
   }
 }
