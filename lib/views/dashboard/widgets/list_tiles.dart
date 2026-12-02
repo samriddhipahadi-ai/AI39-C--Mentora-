@@ -1,62 +1,80 @@
 import 'package:flutter/material.dart';
 
+import '../../../models/teacher.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../demo_data.dart';
 
-/// One row in "Recommended teachers": initial box, name, qualification, rating.
+/// One row in a teacher list: initial box, name, qualification, rating.
+/// Pass [onTap] to make the row tappable.
 class TeacherTile extends StatelessWidget {
-  const TeacherTile({super.key, required this.teacher});
+  const TeacherTile({super.key, required this.teacher, this.onTap});
 
-  final DemoTeacher teacher;
+  final Teacher teacher;
+  final VoidCallback? onTap;
+
+  String get _detail {
+    final rating = '★ ${teacher.rating.toStringAsFixed(1)}';
+    if (teacher.availability.isEmpty) return rating;
+    return '$rating · ${teacher.availability}';
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
+    final name = teacher.name.trim();
+    final initial = name.isEmpty ? '?' : name[0].toUpperCase();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.tint,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              teacher.name.substring(0, 1).toUpperCase(),
-              style: AppText.sectionTitle,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
               children: [
-                Text(teacher.name,
-                    style: AppText.cardTitle.copyWith(fontSize: 14)),
-                const SizedBox(height: 2),
-                Text(teacher.qualification, style: AppText.small),
-                const SizedBox(height: 2),
-                Text(teacher.detail,
-                    style: AppText.small.copyWith(color: AppColors.accent)),
+                Container(
+                  width: 52,
+                  height: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.tint,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(initial, style: AppText.sectionTitle),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(teacher.name,
+                          style: AppText.cardTitle.copyWith(fontSize: 14)),
+                      const SizedBox(height: 2),
+                      Text(teacher.qualification, style: AppText.small),
+                      const SizedBox(height: 2),
+                      Text(_detail,
+                          style: AppText.small
+                              .copyWith(color: AppColors.accent)),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// One row in "Classes you may like".
+/// One row in "Classes you may like". Classes are still demo data.
 class ClassTile extends StatelessWidget {
   const ClassTile({super.key, required this.item});
 
