@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mentora/models/account_role.dart';
@@ -21,10 +22,11 @@ void main() {
   });
 
   testWidgets(
-    'shows the greeting, stat cards and recommended teachers',
+    'shows greeting, stat cards, learning profile and recommended teachers',
         (tester) async {
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1;
+
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -62,10 +64,19 @@ void main() {
       // Allow the fake teacher repository request to finish.
       await tester.pumpAndSettle();
 
+      // Existing dashboard checks.
       expect(find.textContaining('websmith.'), findsOneWidget);
       expect(find.text('Enrolled classes'), findsOneWidget);
       expect(find.text('Tanka Prasad'), findsOneWidget);
 
+      // Learning Profile Card checks.
+      expect(find.text('My Learning Profile'), findsOneWidget);
+      expect(find.text('Education system'), findsOneWidget);
+      expect(find.text('Class level'), findsOneWidget);
+      expect(find.text('Stream'), findsOneWidget);
+      expect(find.text('My subjects'), findsOneWidget);
+
+      // Navigation check.
       await tester.tap(find.text('Continue learning'));
       expect(tappedTab, 2);
     },

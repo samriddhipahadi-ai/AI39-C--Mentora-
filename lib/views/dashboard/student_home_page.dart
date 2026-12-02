@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../../models/teacher.dart';
@@ -11,6 +12,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/section_card.dart';
 import 'demo_data.dart';
 import 'widgets/calendar_card.dart';
+import 'widgets/learning_profile_card.dart';
 import 'widgets/list_tiles.dart';
 import 'widgets/mentora_banner.dart';
 import 'widgets/section_header.dart';
@@ -129,7 +131,10 @@ class _StudentHomePageState extends State<StudentHomePage> {
         final firstName = name.isEmpty ? 'there' : name.split(' ').first;
         final summary = HomeSummary.from(profile, _teachers);
 
-        return ListView(
+        return RefreshIndicator(
+            onRefresh: _load,
+            color: AppColors.navy,
+            child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
             Text(DateHelpers.longDate(now).toUpperCase(),
@@ -183,6 +188,12 @@ class _StudentHomePageState extends State<StudentHomePage> {
                 caption: 'Managed by Mentora Admin',
               ),
             ),
+
+            // Learning Profile Card
+            const SizedBox(height: 8),
+            LearningProfileCard(profile: profile),
+            const SizedBox(height: 16),
+
             const SizedBox(height: 4),
             MentoraBanner(
               chip: 'Student space',
@@ -245,6 +256,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
             const SizedBox(height: 10),
             for (final item in demoClasses) ClassTile(item: item),
           ],
+            ),
         );
       },
     );
