@@ -41,7 +41,28 @@ Future<void> _open(WidgetTester tester, TeacherRepository repo) async {
   await tester.pumpAndSettle();
 }
 
-void main() {
+void main() {  testWidgets('sort chips change the order', (tester) async {
+  const amy = Teacher(id: '3', name: 'Amy', qualification: 'x', rating: 4.1);
+  const zed = Teacher(id: '4', name: 'Zed', qualification: 'x', rating: 4.9);
+  await _open(tester, InMemoryTeacherRepository([amy, zed]));
+
+  double top(String name) => tester.getTopLeft(find.text(name)).dy;
+
+  // Top rated is the default: Zed comes first.
+  expect(top('Zed') < top('Amy'), isTrue);
+
+  await tester.tap(find.text('Name A-Z'));
+  await tester.pump();
+  expect(top('Amy') < top('Zed'), isTrue);
+  expect(find.text('2 teachers found'), findsOneWidget);
+});
+
+testWidgets('tapping a teacher opens the detail sheet', (tester) async {
+  await _open(tester, InMemoryTeacherRepository([_tanka]));
+  await tester.tap(find.text('Tanka Prasad'));
+  await tester.pumpAndSettle();
+  expect(find.text('Request a class'), findsOneWidget);
+});
   late TeacherRepository original;
 
   setUp(() {
