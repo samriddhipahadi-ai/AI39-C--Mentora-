@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "41028718962",
+    "project_id": "mentora39c",
+    "storage_bucket": "mentora39c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:41028718962:android:1e44d09b9bed8de18c0deb",
+        "android_client_info": {
+          "package_name": "com.mentora.mentora"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbQ-tgkjXy7BxR8aX3n2TdsRmBMdwAFas"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

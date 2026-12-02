@@ -5,6 +5,9 @@ class AuthController {
 
   final AuthService _service;
 
+  /// Message for the last failed request, or null.
+  String? get lastError => _service.lastError;
+
   Future<bool> createAccount({
     required String email,
     required String password,
