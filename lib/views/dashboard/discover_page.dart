@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../models/teacher.dart';
+import '../../models/teacher_options.dart';
+import '../../services/teacher_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../../utils/teacher_search.dart';
 import '../widgets/empty_state.dart';
 import 'demo_data.dart';
 import 'widgets/list_tiles.dart';

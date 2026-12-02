@@ -8,7 +8,7 @@ import '../../models/user_profile.dart';
 import '../../theme/app_colors.dart';
 import 'profile_avatar.dart';
 
-/// Profile photo with a small camera badge.
+/// Profile photo with a small camera badge.1
 class ProfilePhotoPicker extends StatefulWidget {
   const ProfilePhotoPicker({
     super.key,
