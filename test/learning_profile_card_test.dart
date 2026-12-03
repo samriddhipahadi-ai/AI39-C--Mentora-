@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 
-import '../lib/models/user_profile.dart';
-import '../lib/models/account_role.dart';
-import '../lib/views/dashboard/widgets/learning_profile_card.dart';
-import '../lib/theme/app_text_styles.dart';
+import 'package:mentora/models/user_profile.dart';
+import 'package:mentora/models/account_role.dart';
+import 'package:mentora/views/dashboard/widgets/learning_profile_card.dart';
+import 'package:mentora/theme/app_text_styles.dart';
 
 void main() {
   setUp(() {
@@ -59,4 +59,5 @@ void main() {
     expect(find.text('No subjects added yet'), findsOneWidget);
   });
 }
+
 
