@@ -191,7 +191,10 @@ class _StudentHomePageState extends State<StudentHomePage> {
 
             // Learning Profile Card
             const SizedBox(height: 8),
-            LearningProfileCard(profile: profile),
+            LearningProfileCard(
+              profile: profile,
+              onEdit: () => widget.onGoTo(4),
+            ),
             const SizedBox(height: 16),
 
             const SizedBox(height: 4),

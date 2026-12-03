@@ -9,9 +9,11 @@ class LearningProfileCard extends StatelessWidget {
   const LearningProfileCard({
     super.key,
     required this.profile,
+    required this.onEdit,
   });
 
   final UserProfile profile;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -77,14 +79,24 @@ class LearningProfileCard extends StatelessWidget {
                 );
               }).toList(),
             ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(
+                subjects.isEmpty ? 'Add subjects' : 'Edit profile',
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _detail(String label, String value) {
-    final displayValue =
-        value.trim().isEmpty ? 'Not added' : value;
+    final displayValue = value.trim().isEmpty ? 'Not added' : value;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
