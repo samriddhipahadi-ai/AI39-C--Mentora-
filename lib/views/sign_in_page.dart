@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../controllers/auth_controller.dart';
+import '../viewmodels/auth_viewmodels.dart';
 import '../main.dart';
 import 'widgets/mentora_brand.dart';
 import 'widgets/form_field_box.dart';
