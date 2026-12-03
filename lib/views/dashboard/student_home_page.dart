@@ -1,24 +1,66 @@
+
 import 'package:flutter/material.dart';
 
+import '../../models/teacher.dart';
 import '../../services/profile_store.dart';
+import '../../services/teacher_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/date_helpers.dart';
+import '../../utils/home_summary.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/section_card.dart';
 import 'demo_data.dart';
 import 'widgets/calendar_card.dart';
+import 'widgets/learning_profile_card.dart';
 import 'widgets/list_tiles.dart';
 import 'widgets/mentora_banner.dart';
 import 'widgets/section_header.dart';
 import 'widgets/stat_card.dart';
 
 /// Student "Home" tab (Figma: "Good evening, ...").
-/// [onGoTo] switches the bottom navigation tab: 1 = Discover, 2 = My Classes.
-class StudentHomePage extends StatelessWidget {
+/// [onGoTo] switches the bottom navigation tab:
+/// 1 = Discover, 2 = My Classes, 4 = Profile.
+class StudentHomePage extends StatefulWidget {
   const StudentHomePage({super.key, required this.onGoTo});
 
   final ValueChanged<int> onGoTo;
+
+  @override
+  State<StudentHomePage> createState() => _StudentHomePageState();
+}
+
+class _StudentHomePageState extends State<StudentHomePage> {
+  List<Teacher> _teachers = [];
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final list = await TeacherRepository.instance.fetchTeachers();
+      if (!mounted) return;
+      setState(() {
+        _teachers = list;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
+    }
+  }
 
   /// Two stat cards side by side, both the same height.
   Widget _statRow(Widget left, Widget right) {
@@ -37,6 +79,45 @@ class StudentHomePage extends StatelessWidget {
     );
   }
 
+  /// The "Recommended teachers" list.
+  /// Story 3.4 (Rajnish) replaces HomeSummary.topRated with real
+  /// recommendations. Only this method changes.
+  List<Widget> _teacherSection() {
+    if (_loading) {
+      return [
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 24),
+          child: Center(
+            child: CircularProgressIndicator(color: AppColors.navy),
+          ),
+        ),
+      ];
+    }
+    if (_failed) {
+      return [
+        const EmptyState(
+          title: 'Could not load teachers',
+          message: 'Check your internet connection and try again.',
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: _load, child: const Text('Try again')),
+      ];
+    }
+    final top = HomeSummary.topRated(_teachers);
+    if (top.isEmpty) {
+      return [
+        const EmptyState(
+          title: 'No teachers yet',
+          message: 'Approved teachers will appear here.',
+        ),
+      ];
+    }
+    return [
+      for (final t in top)
+        TeacherTile(teacher: t, onTap: () => widget.onGoTo(1)),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -48,11 +129,16 @@ class StudentHomePage extends StatelessWidget {
         final now = DateTime.now();
         final name = profile.name.trim();
         final firstName = name.isEmpty ? 'there' : name.split(' ').first;
+        final summary = HomeSummary.from(profile, _teachers);
 
-        return ListView(
+        return RefreshIndicator(
+            onRefresh: _load,
+            color: AppColors.navy,
+            child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            Text(DateHelpers.longDate(now).toUpperCase(), style: AppText.eyebrow),
+            Text(DateHelpers.longDate(now).toUpperCase(),
+                style: AppText.eyebrow),
             const SizedBox(height: 8),
             Text('${DateHelpers.greeting(now)}, $firstName.',
                 style: AppText.greeting),
@@ -68,40 +154,46 @@ class StudentHomePage extends StatelessWidget {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(13)),
                 ),
-                onPressed: () => onGoTo(2),
+                onPressed: () => widget.onGoTo(2),
                 icon: const Icon(Icons.school_outlined, size: 18),
                 label: Text('Continue learning', style: AppText.button),
               ),
             ),
             const SizedBox(height: 16),
             _statRow(
-              const StatCard(
+              StatCard(
+                icon: Icons.menu_book_outlined,
+                label: 'Your subjects',
+                value: '${summary.subjectCount}',
+                caption: 'In your profile',
+              ),
+              StatCard(
+                icon: Icons.person_outline,
+                label: 'Teachers',
+                value: _loading ? '-' : '${summary.teacherCount}',
+                caption: 'Available on Mentora',
+              ),
+            ),
+            _statRow(
+              StatCard(
                 icon: Icons.school_outlined,
+                label: 'Your level',
+                value: summary.level,
+                caption: profile.educationSystem,
+              ),
+              const StatCard(
+                icon: Icons.calendar_today_outlined,
                 label: 'Enrolled classes',
                 value: '0',
                 caption: 'Managed by Mentora Admin',
               ),
-              const StatCard(
-                icon: Icons.person_outline,
-                label: 'Class notes',
-                value: '0',
-                caption: 'Shared by your teachers',
-              ),
             ),
-            _statRow(
-              const StatCard(
-                icon: Icons.calendar_today_outlined,
-                label: 'Live meetings',
-                value: '0',
-                caption: 'No active room',
-              ),
-              const StatCard(
-                icon: Icons.chat_bubble_outline,
-                label: 'Messages',
-                value: '0',
-                caption: 'Private student-teacher chat',
-              ),
-            ),
+
+            // Learning Profile Card
+            const SizedBox(height: 8),
+            LearningProfileCard(profile: profile),
+            const SizedBox(height: 16),
+
             const SizedBox(height: 4),
             MentoraBanner(
               chip: 'Student space',
@@ -126,7 +218,7 @@ class StudentHomePage extends StatelessWidget {
                             style: AppText.sectionTitle),
                       ),
                       TextButton(
-                        onPressed: () => onGoTo(2),
+                        onPressed: () => widget.onGoTo(2),
                         child: Text('Open learning ›', style: AppText.link),
                       ),
                     ],
@@ -143,26 +235,28 @@ class StudentHomePage extends StatelessWidget {
             CalendarCard(today: now),
             SectionCard(
               title: 'Latest notes',
-              child: Text('Teacher notes will appear here.', style: AppText.body),
+              child:
+              Text('Teacher notes will appear here.', style: AppText.body),
             ),
             SectionHeader(
               eyebrow: 'Personalised for you',
               title: 'Recommended teachers',
               actionLabel: 'Explore all',
-              onAction: () => onGoTo(1),
+              onAction: () => widget.onGoTo(1),
             ),
             const SizedBox(height: 10),
-            for (final teacher in demoTeachers) TeacherTile(teacher: teacher),
+            ..._teacherSection(),
             const SizedBox(height: 14),
             SectionHeader(
               eyebrow: 'Based on your subjects',
               title: 'Classes you may like',
               actionLabel: 'View catalogue',
-              onAction: () => onGoTo(1),
+              onAction: () => widget.onGoTo(1),
             ),
             const SizedBox(height: 10),
             for (final item in demoClasses) ClassTile(item: item),
           ],
+            ),
         );
       },
     );
