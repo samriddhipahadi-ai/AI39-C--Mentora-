@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -6,6 +7,7 @@ import 'package:mentora/firebase_options.dart';
 import 'package:mentora/services/teacher_seeder.dart';
 
 import 'package:mentora/views/dashboard/dashboard_shell.dart';
+import 'package:mentora/views/auth_gate.dart';
 import 'package:mentora/views/account_registration_page.dart';
 import 'package:mentora/views/welcome_page.dart';
 import 'package:mentora/views/sign_in_page.dart';
@@ -92,7 +94,10 @@ class MentoraApp extends StatelessWidget {
       initialRoute: '/',
 
       routes: {
-        '/': (context) => const WelcomePage(),
+        '/': (context) => const AuthGate(
+          signedOut: WelcomePage(),
+          signedIn: DashboardShell(),
+        ),
 
         '/create-account': (context) =>
         const AccountRegistrationPage(),
