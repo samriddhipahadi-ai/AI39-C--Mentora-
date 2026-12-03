@@ -24,9 +24,9 @@ void main() {
     );
 
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(
-          body: LearningProfileCard(profile: profile),
+          body: LearningProfileCard(profile: profile, onEdit: () {}),
         ),
       ),
     );
@@ -49,9 +49,9 @@ void main() {
     );
 
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(
-          body: LearningProfileCard(profile: profile),
+          body: LearningProfileCard(profile: profile, onEdit: () {}),
         ),
       ),
     );
@@ -59,5 +59,7 @@ void main() {
     expect(find.text('No subjects added yet'), findsOneWidget);
   });
 }
+
+
 
 
