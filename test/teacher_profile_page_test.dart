@@ -75,15 +75,34 @@ void main() {
     await tester.enterText(fields.at(5), 'Weekdays after 4pm');
 
     await tester.tap(find.text('Mathematics'));
+    await tester.tap(find.text('Grade 12'));
     await tester.pump();
-
     await tester.tap(find.text('Save profile'));
     await tester.pumpAndSettle();
 
     final saved = ProfileStore.instance.current!;
 
     expect(saved.qualification, 'MSc Mathematics');
+    expect(saved.levels, contains('Grade 12'));
     expect(saved.experienceYears, '5');
     expect(saved.subjects, contains('Mathematics'));
+  });
+  testWidgets('a teacher must keep at least one teaching level', (tester) async {
+    await _open(tester);
+    await tester.tap(find.text('Edit profile'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(1), '9812345678');
+    await tester.enterText(fields.at(2), 'Kathmandu');
+    await tester.enterText(fields.at(3), 'MSc Mathematics');
+    await tester.enterText(fields.at(4), '5');
+    await tester.enterText(fields.at(5), 'Weekdays after 4pm');
+    await tester.tap(find.text('Mathematics'));
+    await tester.pump();
+    await tester.tap(find.text('Save profile'));
+    await tester.pump();
+
+    expect(find.text('Select at least one teaching level.'), findsOneWidget);
   });
 }

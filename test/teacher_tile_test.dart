@@ -66,4 +66,17 @@ void main() {
     await tester.tap(find.text('Amy'));
     expect(tapped, isTrue);
   });
+  testWidgets('an unrated teacher is shown as new', (tester) async {
+    await _show(
+      tester,
+      const Teacher(
+        id: '1',
+        name: 'Amy',
+        qualification: 'x',
+        experienceYears: 3,
+      ),
+    );
+    expect(find.text('New on Mentora · 3 yrs'), findsOneWidget);
+    expect(find.textContaining('★'), findsNothing);
+  });
 }

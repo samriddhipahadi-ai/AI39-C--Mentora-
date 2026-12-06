@@ -15,6 +15,13 @@ class TeacherTile extends StatelessWidget {
 
   /// "★ 4.8 · 12 reviews · 9 yrs". Parts with no value are left out.
   String get _stats {
+    // A teacher nobody has rated yet.
+    if (teacher.rating == 0 && teacher.reviews == 0) {
+      final years = teacher.experienceYears > 0
+          ? ' · ${teacher.experienceYears} yrs'
+          : '';
+      return 'New on Mentora$years';
+    }
     final parts = ['★ ${teacher.rating.toStringAsFixed(1)}'];
     if (teacher.reviews > 0) parts.add('${teacher.reviews} reviews');
     if (teacher.experienceYears > 0) parts.add('${teacher.experienceYears} yrs');

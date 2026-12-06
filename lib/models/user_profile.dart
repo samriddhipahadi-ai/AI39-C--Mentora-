@@ -12,13 +12,17 @@ class UserProfile {
     this.location = '',
     this.about = '',
     this.photoBytes,
+
     // Student fields
     this.school = '',
     this.educationSystem = '+2 (NEB)',
     this.classLevel = 'Grade 11',
     this.stream = 'Science',
-    // Student subjects, or a teacher's teaching subjects
+
+    // Subjects and academic levels
     this.subjects = const [],
+    this.levels = const [],
+
     // Teacher fields
     this.qualification = '',
     this.experienceYears = '',
@@ -33,12 +37,17 @@ class UserProfile {
   final String about;
   final Uint8List? photoBytes;
 
+  // Student fields
   final String school;
   final String educationSystem;
   final String classLevel;
   final String stream;
-  final List<String> subjects;
 
+  // Academic fields
+  final List<String> subjects;
+  final List<String> levels;
+
+  // Teacher fields
   final String qualification;
   final String experienceYears;
   final String availability;
@@ -46,9 +55,10 @@ class UserProfile {
   bool get isTeacher => role == AccountRole.teacher;
 
   /// First letter of the name, shown when there is no photo.
-  String get initial => name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+  String get initial =>
+      name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
 
-  /// Line under the name on a student profile, e.g. "A Levels · A2 Level · Science".
+  /// Summary shown under a student's name.
   String get studentSummary => '$educationSystem · $classLevel · $stream';
 
   UserProfile copyWith({
@@ -63,6 +73,7 @@ class UserProfile {
     String? classLevel,
     String? stream,
     List<String>? subjects,
+    List<String>? levels,
     String? qualification,
     String? experienceYears,
     String? availability,
@@ -80,6 +91,7 @@ class UserProfile {
       classLevel: classLevel ?? this.classLevel,
       stream: stream ?? this.stream,
       subjects: subjects ?? this.subjects,
+      levels: levels ?? this.levels,
       qualification: qualification ?? this.qualification,
       experienceYears: experienceYears ?? this.experienceYears,
       availability: availability ?? this.availability,

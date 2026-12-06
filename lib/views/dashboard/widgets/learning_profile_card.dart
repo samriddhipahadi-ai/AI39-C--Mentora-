@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../models/user_profile.dart';
@@ -96,7 +95,8 @@ class LearningProfileCard extends StatelessWidget {
   }
 
   Widget _detail(String label, String value) {
-    final displayValue = value.trim().isEmpty ? 'Not added' : value;
+    final displayValue =
+    value.trim().isEmpty ? 'Not added' : value;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
