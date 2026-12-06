@@ -23,6 +23,8 @@ class UserProfile {
     this.qualification = '',
     this.experienceYears = '',
     this.availability = '',
+    // Levels a teacher teaches.
+    this.levels = const [],
   });
 
   final AccountRole role;
@@ -42,6 +44,9 @@ class UserProfile {
   final String qualification;
   final String experienceYears;
   final String availability;
+
+  /// Levels a teacher teaches: Grade 10, Grade 11, Grade 12 or Bachelor.
+  final List<String> levels;
 
   bool get isTeacher => role == AccountRole.teacher;
 
@@ -66,6 +71,7 @@ class UserProfile {
     String? qualification,
     String? experienceYears,
     String? availability,
+    List<String>? levels,
   }) {
     return UserProfile(
       role: role,
@@ -83,6 +89,7 @@ class UserProfile {
       qualification: qualification ?? this.qualification,
       experienceYears: experienceYears ?? this.experienceYears,
       availability: availability ?? this.availability,
+      levels: levels ?? this.levels,
     );
   }
 }
