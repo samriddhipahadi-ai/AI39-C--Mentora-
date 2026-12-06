@@ -46,3 +46,24 @@ Run the checks with `flutter analyze` and `flutter test`.
 - Security rules are in `firestore.rules`: each person can only change their own data.
 
 Run the checks with `flutter analyze` and `flutter test`.
+## Student Home Dashboard
+
+- Displays the student's learning summary and teacher count.
+- Shows the student's academic level and subjects.
+- Includes a shortcut to the student profile.
+- Handles teacher loading and error states.
+- Supports refreshing teacher data.
+- Recommendation and teacher filter behavior are covered by tests.
+
+Run lutter analyze and lutter test to verify the project.
+
+## Student Home Dashboard
+
+- Displays the student's learning summary and teacher count.
+- Shows the student's academic level and subjects.
+- Includes a shortcut to the student profile.
+- Handles teacher loading and error states.
+- Supports refreshing teacher data.
+- Recommendation and teacher filter behavior are covered by tests.
+
+Run lutter analyze and lutter test to verify the project.
