@@ -17,13 +17,12 @@ class HomeSummary {
 
   final int teacherCount;
 
-  factory HomeSummary.from(
-      UserProfile profile,
-      List<Teacher> teachers,
-      ) {
+  factory HomeSummary.from(UserProfile profile, List<Teacher> teachers) {
+    final level = AcademicLevels.fromClassLevel(profile.classLevel);
+
     return HomeSummary(
       subjectCount: profile.subjects.length,
-      level: AcademicLevels.fromClassLevel(profile.classLevel),
+      level: AcademicLevels.all.contains(level) ? level : 'Not set',
       teacherCount: teachers.length,
     );
   }
