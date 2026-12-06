@@ -41,6 +41,7 @@ class _StudentEditFormState extends State<StudentEditForm> {
   late String _stream;
 
   late final Set<String> _subjects;
+  late final Set<String> _levels;
 
   @override
   void initState() {
@@ -70,6 +71,7 @@ class _StudentEditFormState extends State<StudentEditForm> {
         : streams.first;
 
     _subjects = {...p.subjects};
+    _levels = {...p.levels};
   }
 
   @override
@@ -96,6 +98,12 @@ class _StudentEditFormState extends State<StudentEditForm> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(subjectError)),
       );
+      return;
+    }
+
+    if (_levels.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Select at least one teaching level.')));
       return;
     }
 

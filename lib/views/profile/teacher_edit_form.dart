@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../models/academic_levels.dart';
 import '../../models/teacher_options.dart';
 import '../../models/user_profile.dart';
 import '../../services/profile_store.dart';
@@ -37,6 +38,7 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
   late final TextEditingController _about;
 
   late final Set<String> _subjects;
+  late final Set<String> _levels;
 
   @override
   void initState() {
@@ -53,6 +55,7 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
     _about = TextEditingController(text: p.about);
 
     _subjects = {...p.subjects};
+    _levels = {...p.levels};
   }
 
   @override
@@ -97,6 +100,7 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
         experienceYears: _experience.text.trim(),
         availability: _availability.text.trim(),
         subjects: _subjects.toList(),
+        levels: _levels.toList(),
         about: _about.text.trim(),
       ),
     );
@@ -198,6 +202,32 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
             ),
             const SizedBox(height: 16),
 
+            Text('Teaching levels', style: AppText.bodyDark),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: AppColors.border),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Wrap(
+                spacing: 7,
+                runSpacing: 5,
+                children: [
+                  for (final level in AcademicLevels.all)
+                    FilterChip(
+                      label: Text(level, style: const TextStyle(fontSize: 11)),
+                      selected: _levels.contains(level),
+                      onSelected: (yes) => setState(() {
+                        yes ? _levels.add(level) : _levels.remove(level);
+                      }),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             Text('About you', style: AppText.bodyDark),
             const SizedBox(height: 8),
 

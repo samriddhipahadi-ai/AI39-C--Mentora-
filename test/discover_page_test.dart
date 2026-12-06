@@ -98,4 +98,15 @@ testWidgets('tapping a teacher opens the detail sheet', (tester) async {
         expect(find.text('Could not load teachers'), findsOneWidget);
         expect(find.text('Try again'), findsOneWidget);
       });
+testWidgets('a search with no match offers to reset', (tester) async {
+  await _open(tester, InMemoryTeacherRepository([_tanka, _sita]));
+  await tester.enterText(find.byType(TextField), 'zzz');
+  await tester.pump();
+  expect(find.text('No teachers found'), findsOneWidget);
+
+  await tester.tap(find.text('Reset search and filters'));
+  await tester.pump();
+  expect(find.text('Tanka Prasad'), findsOneWidget);
+  expect(find.text('Sita Sharma'), findsOneWidget);
+});
 }

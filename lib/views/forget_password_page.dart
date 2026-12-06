@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../controllers/auth_controller.dart';
+import '../viewmodels/auth_viewmodel.dart';
 import '../main.dart';
 import 'widgets/mentora_brand.dart';
 import 'widgets/form_field_box.dart';
@@ -13,10 +13,14 @@ class ForgotPasswordPage extends StatefulWidget {
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final _key = GlobalKey<FormState>();
   final _contact = TextEditingController();
-  final _auth = AuthController();
+  final _auth = AuthViewModel();
 
   @override
-  void dispose() { _contact.dispose(); super.dispose(); }
+  void dispose() {
+    _contact.dispose();
+    _auth.dispose();
+    super.dispose();
+  }
 
   Future<void> _send() async {
     if (!_key.currentState!.validate()) return;

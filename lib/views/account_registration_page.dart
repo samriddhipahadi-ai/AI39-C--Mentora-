@@ -3,8 +3,7 @@ import '../services/profile_store.dart';
 import '../services/user_repository.dart';
 
 import 'package:flutter/material.dart';
-
-import '../controllers/auth_controller.dart';
+import '../viewmodels/auth_viewmodel.dart';
 
 import '../models/account_role.dart';
 
@@ -32,7 +31,7 @@ class _AccountRegistrationPageState extends State<AccountRegistrationPage> {
   final _location = TextEditingController(text: 'Kathmandu, Nepal');
   final _availability = TextEditingController();
   final _bio = TextEditingController();
-  final _controller = AuthController();
+  final _auth = AuthViewModel();
 
   AccountRole _role = AccountRole.student;
   String _system = '+2 (NEB)';
@@ -60,6 +59,7 @@ class _AccountRegistrationPageState extends State<AccountRegistrationPage> {
       _experience,_location,_availability,_bio]) {
       c.dispose();
     }
+    _auth.dispose();
     super.dispose();
   }
 
@@ -82,13 +82,15 @@ class _AccountRegistrationPageState extends State<AccountRegistrationPage> {
     }
 
     // 1. Create the account in Firebase Authentication.
-    final ok = await _controller.createAccount(
-        email: _email.text.trim(), password: _password.text, role: _role.label);
+    final ok = await _auth.createAccount(
+        email: _email.text.trim(),
+        password: _password.text,
+        role: _role.label);
     if (!mounted) return;
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-          Text(_controller.lastError ?? 'Could not create the account.')));
+          (Text(_auth.errorMessage ?? 'Could not create the account.'))));
       return;
     }
 

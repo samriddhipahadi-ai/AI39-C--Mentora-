@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../controllers/auth_controller.dart';
+import '../viewmodels/auth_viewmodel.dart';
 import '../main.dart';
 import 'widgets/mentora_brand.dart';
 import 'widgets/form_field_box.dart';
@@ -20,12 +20,13 @@ class _SignInPageState extends State<SignInPage> {
   final _key = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _auth = AuthController();
+  final _auth = AuthViewModel();
 
   @override
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _auth.dispose();
     super.dispose();
   }
 
@@ -38,7 +39,7 @@ class _SignInPageState extends State<SignInPage> {
     if (!mounted) return;
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_auth.lastError ?? 'Could not sign in.')));
+          SnackBar(content: Text(_auth.errorMessage ?? 'Could not sign in.')));
       return;
     }
 
