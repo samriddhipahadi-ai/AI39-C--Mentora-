@@ -34,3 +34,15 @@ samples, guidance on mobile development, and a full API reference.
 
 Run the checks with `flutter analyze` and `flutter test`.
 
+
+
+## Sprint 3: Firebase, search and filters
+
+- Sign-up, sign-in and password reset use Firebase Authentication.
+- Every person's profile is saved in the Firestore collection `users`.
+- Teachers are also published in `teachers`, which Discover, search and the filters read.
+- `TeacherRepository` and `UserRepository` are the only places that talk to Firestore. Tests replace them with in-memory versions, so tests never need Firebase.
+- The subject and level filter is `TeacherFilterBar`, and the filtering itself is `TeacherSearch.apply`.
+- Security rules are in `firestore.rules`: each person can only change their own data.
+
+Run the checks with `flutter analyze` and `flutter test`.
