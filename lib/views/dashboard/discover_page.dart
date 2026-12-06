@@ -46,6 +46,13 @@ class _DiscoverPageState extends State<DiscoverPage> {
     super.dispose();
   }
 
+  /// Empties the search box and both filters.
+  void _clearAll() {
+    _search.clear();
+    setState(() {
+      _subject = _allSubjects;
+    });
+  }
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -145,11 +152,20 @@ class _DiscoverPageState extends State<DiscoverPage> {
       subject: _subjectOrNull,
     );
     if (found.isEmpty) {
+      final filtered = _subject != _allSubjects ||
+          _search.text.trim().isNotEmpty;
       return [
         const EmptyState(
           title: 'No teachers found',
-          message: 'Try a different name or subject.',
+          message: 'Try a different name, subject or level.',
         ),
+        if (filtered) ...[
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: _clearAll,
+            child: const Text('Reset search and filters'),
+          ),
+        ],
       ];
     }
 
