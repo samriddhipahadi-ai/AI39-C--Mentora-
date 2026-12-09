@@ -15,5 +15,38 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid == uid;
       allow delete: if false;
     }
+
+    // ---- Sprint 4 ----
+
+    // Classes (4.2 create, 4.3 edit and delete, 4.1 reads).
+    // A teacher manages only their own classes.
+    match /classes/{classId} {
+      allow read, delete: if request.auth != null
+      && resource.data.teacherId == request.auth.uid;
+      allow create: if request.auth != null
+      && request.resource.data.teacherId == request.auth.uid;
+      allow update: if request.auth != null
+      && resource.data.teacherId == request.auth.uid
+      && request.resource.data.teacherId == request.auth.uid;
+    }
+
+    // Class schedules (4.4). A teacher manages only their own sessions.
+    match /schedules/{scheduleId} {
+      allow read, delete: if request.auth != null
+      && resource.data.teacherId == request.auth.uid;
+      allow create: if request.auth != null
+      && request.resource.data.teacherId == request.auth.uid;
+      allow update: if request.auth != null
+      && resource.data.teacherId == request.auth.uid
+      && request.resource.data.teacherId == request.auth.uid;
+    }
+
+    // Payments (4.5). A teacher can only read their own.
+    // The app cannot write payments yet. Payments are added in a later sprint.
+    match /payments/{paymentId} {
+      allow read: if request.auth != null
+      && resource.data.teacherId == request.auth.uid;
+      allow write: if false;
+    }
   }
 }

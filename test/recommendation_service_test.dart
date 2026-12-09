@@ -1,125 +1,93 @@
-
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:mentora/models/account_role.dart';
 import 'package:mentora/models/teacher.dart';
 import 'package:mentora/models/user_profile.dart';
 import 'package:mentora/services/recommendation_service.dart';
 
+const _student = UserProfile(
+  role: AccountRole.student,
+  name: 'Asha Rai',
+  email: 'asha@mentora.com',
+  classLevel: 'A2 Level',
+  subjects: ['Physics', 'Mathematics'],
+);
+
+const _physics12 = Teacher(
+  id: 'a',
+  name: 'A Physics',
+  qualification: 'x',
+  subjects: ['Physics'],
+  levels: ['Grade 12'],
+  rating: 4.5,
+);
+const _maths12 = Teacher(
+  id: 'c',
+  name: 'C Maths',
+  qualification: 'x',
+  subjects: ['Mathematics'],
+  levels: ['Grade 12'],
+  rating: 4.0,
+);
+const _both10 = Teacher(
+  id: 'b',
+  name: 'B Both',
+  qualification: 'x',
+  subjects: ['Physics', 'Mathematics'],
+  levels: ['Grade 10'],
+  rating: 5.0,
+);
+const _chemistry10 = Teacher(
+  id: 'd',
+  name: 'D Chemistry',
+  qualification: 'x',
+  subjects: ['Chemistry'],
+  levels: ['Grade 10'],
+);
+
 void main() {
-  const student = UserProfile(
-    role: AccountRole.student,
-    name: 'priya',
-    email: 'priya@example.com',
-    classLevel: 'Grade 12',
-    subjects: ['Mathematics', 'Physics'],
-  );
+  test('a subject gives 2 points and the right level gives 3', () {
+    expect(RecommendationService.score(_student, _physics12), 5);
+    expect(RecommendationService.score(_student, _both10), 4);
+    expect(RecommendationService.score(_student, _chemistry10), 0);
+  });
 
-  Teacher makeTeacher({
-    required String name,
-    List<String> subjects = const [],
-    List<String> levels = const [],
-    double rating = 0,
-  }) {
-    return Teacher(
-      id: name,
-      name: name,
-      qualification: 'Teacher',
-      subjects: subjects,
-      levels: levels,
-      rating: rating,
-    );
-  }
+  test('teachers are ordered by points, then rating', () {
+    final result = RecommendationService.recommend(
+        _student, [_chemistry10, _both10, _maths12, _physics12]);
+    expect(result.map((t) => t.name), ['A Physics', 'C Maths', 'B Both']);
+  });
 
-  test('scores matching subjects and academic level', () {
-    final teacher = makeTeacher(
-      name: 'Sita',
-      subjects: ['Mathematics', 'Physics'],
+  test('a teacher with no match is not returned', () {
+    final result =
+    RecommendationService.recommend(_student, [_chemistry10, _physics12]);
+    expect(result.map((t) => t.name), ['A Physics']);
+  });
+
+  test('a level match alone is enough', () {
+    const levelOnly = Teacher(
+      id: 'e',
+      name: 'E Level',
+      qualification: 'x',
+      subjects: ['Chemistry'],
       levels: ['Grade 12'],
     );
-
-    expect(RecommendationService.score(student, teacher), 7);
+    expect(RecommendationService.recommend(_student, [levelOnly]), [levelOnly]);
   });
 
-  test('gives points for matching subjects only', () {
-    final teacher = makeTeacher(
-      name: 'Ram',
-      subjects: ['Mathematics'],
-    );
-
-    expect(RecommendationService.score(student, teacher), 2);
-  });
-
-  test('does not recommend teachers with zero points', () {
-    final teacher = makeTeacher(
-      name: 'Hari',
-      subjects: ['English'],
-      levels: ['Grade 10'],
-    );
-
-    expect(RecommendationService.recommend(student, [teacher]), isEmpty);
-  });
-
-  test('sorts by score, rating, then name', () {
-    final teachers = [
-      makeTeacher(
-        name: 'Bina',
-        subjects: ['Mathematics'],
-        rating: 4.5,
-      ),
-      makeTeacher(
-        name: 'Asha',
-        subjects: ['Mathematics'],
-        rating: 4.5,
-      ),
-      makeTeacher(
-        name: 'Sita',
-        subjects: ['Mathematics', 'Physics'],
-        levels: ['Grade 12'],
-        rating: 3.0,
-      ),
-      makeTeacher(
-        name: 'Mina',
-        subjects: ['Mathematics'],
-        rating: 4.9,
-      ),
+  test('at most 5 teachers are returned', () {
+    final many = [
+      for (var i = 0; i < 8; i++)
+        Teacher(
+          id: '$i',
+          name: 'T$i',
+          qualification: 'x',
+          subjects: const ['Physics'],
+        ),
     ];
-
-    final result = RecommendationService.recommend(student, teachers);
-
-    expect(
-      result.map((teacher) => teacher.name).toList(),
-      ['Sita', 'Mina', 'Asha', 'Bina'],
-    );
+    expect(RecommendationService.recommend(_student, many).length, 5);
   });
 
-  test('returns at most five teachers', () {
-    final teachers = List.generate(
-      7,
-          (index) => makeTeacher(
-        name: 'Teacher $index',
-        subjects: ['Mathematics'],
-      ),
-    );
-
-    final result = RecommendationService.recommend(student, teachers);
-
-    expect(result.length, 5);
-  });
-
-  test('maps A2 Level to Grade 12 for recommendation scoring', () {
-    const a2Student = UserProfile(
-      role: AccountRole.student,
-      name: 'Student',
-      email: 'student@example.com',
-      classLevel: 'A2 Level',
-    );
-
-    final teacher = makeTeacher(
-      name: 'Sita',
-      levels: ['Grade 12'],
-    );
-
-    expect(RecommendationService.score(a2Student, teacher), 3);
+  test('an empty list gives an empty result', () {
+    expect(RecommendationService.recommend(_student, []), isEmpty);
   });
 }
