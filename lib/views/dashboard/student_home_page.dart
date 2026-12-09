@@ -1,8 +1,8 @@
-
 import 'package:flutter/material.dart';
 
 import '../../models/teacher.dart';
 import '../../services/profile_store.dart';
+import '../../services/recommendation_service.dart';
 import '../../services/teacher_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
@@ -79,9 +79,8 @@ class _StudentHomePageState extends State<StudentHomePage> {
     );
   }
 
-  /// The "Recommended teachers" list.
-  /// Story 3.4 (Rajnish) replaces HomeSummary.topRated with real
-  /// recommendations. Only this method changes.
+  /// The "Recommended teachers" list: teachers that match the student's
+  /// subjects and level, or the best rated ones when nothing matches.
   List<Widget> _teacherSection() {
     if (_loading) {
       return [
@@ -103,7 +102,12 @@ class _StudentHomePageState extends State<StudentHomePage> {
         OutlinedButton(onPressed: _load, child: const Text('Try again')),
       ];
     }
-    final top = HomeSummary.topRated(_teachers);
+    final profile = ProfileStore.instance.current;
+    var top = profile == null
+        ? <Teacher>[]
+        : RecommendationService.recommend(profile, _teachers);
+    // Nothing matches yet, so show the best rated teachers instead.
+    if (top.isEmpty) top = HomeSummary.topRated(_teachers);
     if (top.isEmpty) {
       return [
         const EmptyState(
@@ -131,137 +135,135 @@ class _StudentHomePageState extends State<StudentHomePage> {
         final firstName = name.isEmpty ? 'there' : name.split(' ').first;
         final summary = HomeSummary.from(profile, _teachers);
 
+        // Pull down to load the teachers again.
         return RefreshIndicator(
-            onRefresh: _load,
-            color: AppColors.navy,
-            child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          children: [
-            Text(DateHelpers.longDate(now).toUpperCase(),
-                style: AppText.eyebrow),
-            const SizedBox(height: 8),
-            Text('${DateHelpers.greeting(now)}, $firstName.',
-                style: AppText.greeting,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 8),
-            Text('Your classes, notes and teachers are all ready in one place.',
-                style: AppText.body),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 50,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.navy,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(13)),
+          onRefresh: _load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            children: [
+              Text(DateHelpers.longDate(now).toUpperCase(),
+                  style: AppText.eyebrow),
+              const SizedBox(height: 8),
+              Text('${DateHelpers.greeting(now)}, $firstName.',
+                  style: AppText.greeting,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 8),
+              Text(
+                  'Your classes, notes and teachers are all ready in one place.',
+                  style: AppText.body),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 50,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.navy,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13)),
+                  ),
+                  onPressed: () => widget.onGoTo(2),
+                  icon: const Icon(Icons.school_outlined, size: 18),
+                  label: Text('Continue learning', style: AppText.button),
                 ),
-                onPressed: () => widget.onGoTo(2),
-                icon: const Icon(Icons.school_outlined, size: 18),
-                label: Text('Continue learning', style: AppText.button),
               ),
-            ),
-            const SizedBox(height: 16),
-            _statRow(
-              StatCard(
-                icon: Icons.menu_book_outlined,
-                label: 'Your subjects',
-                value: '${summary.subjectCount}',
-                caption: 'In your profile',
+              const SizedBox(height: 16),
+              _statRow(
+                StatCard(
+                  icon: Icons.menu_book_outlined,
+                  label: 'Your subjects',
+                  value: '${summary.subjectCount}',
+                  caption: 'In your profile',
+                ),
+                StatCard(
+                  icon: Icons.person_outline,
+                  label: 'Teachers',
+                  value: (_loading || _failed) ? '-' : '${summary.teacherCount}',
+                  caption: 'Available on Mentora',
+                ),
               ),
-              StatCard(
-                icon: Icons.person_outline,
-                label: 'Teachers',
-                value: (_loading || _failed) ? '-' : '${summary.teacherCount}',
-                caption: 'Available on Mentora',
+              _statRow(
+                StatCard(
+                  icon: Icons.school_outlined,
+                  label: 'Your level',
+                  value: summary.level,
+                  caption: profile.educationSystem,
+                ),
+                const StatCard(
+                  icon: Icons.calendar_today_outlined,
+                  label: 'Enrolled classes',
+                  value: '0',
+                  caption: 'Managed by Mentora Admin',
+                ),
               ),
-            ),
-            _statRow(
-              StatCard(
-                icon: Icons.school_outlined,
-                label: 'Your level',
-                value: summary.level,
-                caption: profile.educationSystem,
+              LearningProfileCard(
+                profile: profile,
+                onEdit: () => widget.onGoTo(4),
               ),
-              const StatCard(
-                icon: Icons.calendar_today_outlined,
-                label: 'Enrolled classes',
-                value: '0',
-                caption: 'Managed by Mentora Admin',
+              const SizedBox(height: 4),
+              MentoraBanner(
+                chip: 'Student space',
+                title: 'Learn better, together.',
+                message:
+                'Mentora connects students and teachers directly for focused, personal learning.',
+                buttonLabel: 'View approved pricing',
+                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                      content:
+                      Text('Pricing will be added in a later sprint.')),
+                ),
               ),
-            ),
-
-            // Learning Profile Card
-            const SizedBox(height: 8),
-            LearningProfileCard(
-              profile: profile,
-              onEdit: () => widget.onGoTo(4),
-            ),
-            const SizedBox(height: 16),
-
-            const SizedBox(height: 4),
-            MentoraBanner(
-              chip: 'Student space',
-              title: 'Learn better, together.',
-              message:
-              'Mentora connects students and teachers directly for focused, personal learning.',
-              buttonLabel: 'View approved pricing',
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text('Pricing will be added in a later sprint.')),
+              SectionCard(
+                eyebrow: 'Your space',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text('No classes assigned yet',
+                              style: AppText.sectionTitle),
+                        ),
+                        TextButton(
+                          onPressed: () => widget.onGoTo(2),
+                          child: Text('Open learning ›', style: AppText.link),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const EmptyState(
+                      title: 'Your class list is ready for enrolment',
+                      message:
+                      'Mentora Admin assigns teachers and students to approved classes.',
+                    ),
+                  ],
+                ),
               ),
-            ),
-            SectionCard(
-              eyebrow: 'Your space',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text('No classes assigned yet',
-                            style: AppText.sectionTitle),
-                      ),
-                      TextButton(
-                        onPressed: () => widget.onGoTo(2),
-                        child: Text('Open learning ›', style: AppText.link),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const EmptyState(
-                    title: 'Your class list is ready for enrolment',
-                    message:
-                    'Mentora Admin assigns teachers and students to approved classes.',
-                  ),
-                ],
+              CalendarCard(today: now),
+              SectionCard(
+                title: 'Latest notes',
+                child: Text('Teacher notes will appear here.',
+                    style: AppText.body),
               ),
-            ),
-            CalendarCard(today: now),
-            SectionCard(
-              title: 'Latest notes',
-              child:
-              Text('Teacher notes will appear here.', style: AppText.body),
-            ),
-            SectionHeader(
-              eyebrow: 'Personalised for you',
-              title: 'Recommended teachers',
-              actionLabel: 'Explore all',
-              onAction: () => widget.onGoTo(1),
-            ),
-            const SizedBox(height: 10),
-            ..._teacherSection(),
-            const SizedBox(height: 14),
-            SectionHeader(
-              eyebrow: 'Based on your subjects',
-              title: 'Classes you may like',
-              actionLabel: 'View catalogue',
-              onAction: () => widget.onGoTo(1),
-            ),
-            const SizedBox(height: 10),
-            for (final item in demoClasses) ClassTile(item: item),
-          ],
-            ),
+              SectionHeader(
+                eyebrow: 'Personalised for you',
+                title: 'Recommended teachers',
+                actionLabel: 'Explore all',
+                onAction: () => widget.onGoTo(1),
+              ),
+              const SizedBox(height: 10),
+              ..._teacherSection(),
+              const SizedBox(height: 14),
+              SectionHeader(
+                eyebrow: 'Based on your subjects',
+                title: 'Classes you may like',
+                actionLabel: 'View catalogue',
+                onAction: () => widget.onGoTo(1),
+              ),
+              const SizedBox(height: 10),
+              for (final item in demoClasses) ClassTile(item: item),
+            ],
+          ),
         );
       },
     );

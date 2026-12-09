@@ -26,6 +26,7 @@ class UserProfileMapper {
       'qualification': p.qualification,
       'experienceYears': p.experienceYears,
       'availability': p.availability,
+      'levels': p.levels,
       if (photo != null && photo.length <= maxPhotoBytes)
         'photoBase64': base64Encode(photo),
     };
@@ -49,6 +50,7 @@ class UserProfileMapper {
       qualification: (map['qualification'] as String?) ?? '',
       experienceYears: (map['experienceYears'] as String?) ?? '',
       availability: (map['availability'] as String?) ?? '',
+      levels: List<String>.from(map['levels'] ?? const []),
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../models/academic_levels.dart';
 import '../models/user_profile.dart';
 import '../services/profile_store.dart';
 import '../services/user_repository.dart';
@@ -38,6 +39,7 @@ class _AccountRegistrationPageState extends State<AccountRegistrationPage> {
   String _classLevel = 'Grade 11';
   String _stream = 'Science';
   final Set<String> _selected = {};
+  final Set<String> _levels = {};
 
   final Map<String, List<String>> _nebSubjects = {
     'Science': ['Physics','Computer','Biology','Chemistry','Mathematics','Nepali','English'],
@@ -81,6 +83,12 @@ class _AccountRegistrationPageState extends State<AccountRegistrationPage> {
       return;
     }
 
+    if (_role == AccountRole.teacher && _levels.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select at least one teaching level.')));
+      return;
+    }
+
     // 1. Create the account in Firebase Authentication.
     final ok = await _auth.createAccount(
         email: _email.text.trim(),
@@ -109,6 +117,7 @@ class _AccountRegistrationPageState extends State<AccountRegistrationPage> {
       qualification: _qualification.text.trim(),
       experienceYears: _experience.text.trim(),
       availability: _availability.text.trim(),
+      levels: _role == AccountRole.teacher ? _levels.toList() : const [],
     );
     ProfileStore.instance.signIn(profile);
 
@@ -167,6 +176,7 @@ class _AccountRegistrationPageState extends State<AccountRegistrationPage> {
                 onSelectionChanged: (s) => setState(() {
                   _role = s.first;
                   _selected.clear();
+                  _levels.clear();
                 }),
               ),
               const SizedBox(height: 20),
@@ -246,6 +256,27 @@ class _AccountRegistrationPageState extends State<AccountRegistrationPage> {
                 ),
               ),
               if (_role == AccountRole.teacher) ...[
+                const SizedBox(height: 16),
+                const Text('Teaching levels',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Colors.white,
+                      border: Border.all(color: const Color(0xFFDCE4EC)),
+                      borderRadius: BorderRadius.circular(14)),
+                  child: Wrap(
+                    spacing: 7, runSpacing: 5,
+                    children: AcademicLevels.all.map((level) => FilterChip(
+                      label: Text(level, style: const TextStyle(fontSize: 11)),
+                      selected: _levels.contains(level),
+                      onSelected: (yes) => setState(() {
+                        yes ? _levels.add(level) : _levels.remove(level);
+                      }),
+                    )).toList(),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 FormFieldBox(label: 'Teaching bio / experience',
                     controller: _bio, hint: 'Write a short introduction',

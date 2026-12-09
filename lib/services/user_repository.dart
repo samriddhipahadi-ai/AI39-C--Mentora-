@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/user_profile.dart';
+import '../utils/teacher_publisher.dart';
 import '../utils/user_profile_mapper.dart';
 
 /// Saves and loads the signed-in user's profile (Firestore collection `users`,
@@ -43,6 +44,14 @@ class FirestoreUserRepository implements UserRepository {
     if (doc == null) return;
     // merge: true keeps an older photo when the new one is too big to save.
     await doc.set(UserProfileMapper.toMap(profile), SetOptions(merge: true));
+
+    // A teacher is also published in `teachers`, so students can find them.
+    if (profile.isTeacher) {
+      await FirebaseFirestore.instance
+          .collection('teachers')
+          .doc(doc.id)
+          .set(TeacherPublisher.toMap(profile), SetOptions(merge: true));
+    }
   }
 
   @override
