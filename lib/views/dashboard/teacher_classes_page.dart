@@ -1,25 +1,132 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../models/teacher_class.dart';
+import '../../services/class_changes.dart';
+import '../../services/class_manage_service.dart';
+import '../../services/class_repository.dart';
+import '../../services/payment_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../../utils/date_helpers.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/section_card.dart';
+import 'widgets/class_edit_dialog.dart';
 import 'widgets/page_header.dart';
+import 'widgets/payment_status_section.dart';
 
-/// Teacher "Classes" tab (Figma: "Classes & notes.").
-/// [onNewClass] opens the Create tab.
-class TeacherClassesPage extends StatelessWidget {
-  const TeacherClassesPage({super.key, required this.onNewClass});
+enum _ClassAction { edit, delete }
+
+class TeacherClassesPage extends StatefulWidget {
+  const TeacherClassesPage({
+    super.key,
+    required this.onNewClass,
+    this.repository,
+    this.paymentService,
+    this.manageService,
+  });
 
   final VoidCallback onNewClass;
+  final ClassRepository? repository;
+  final PaymentService? paymentService;
+  final ClassManageService? manageService;
 
-  void _later(BuildContext context, String what) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$what will be added in a later sprint.')),
-    );
+  @override
+  State<TeacherClassesPage> createState() => _TeacherClassesPageState();
+}
+
+class _TeacherClassesPageState extends State<TeacherClassesPage> {
+  late final ClassRepository _repository =
+      widget.repository ?? ClassRepository.instance;
+  late final PaymentService _payments =
+      widget.paymentService ?? PaymentService();
+  late final ClassManageService _manage =
+      widget.manageService ?? ClassManageService();
+
+  List<TeacherClass> _classes = [];
+  PaymentOverview? _overview;
+  bool _paymentsFailed = false;
+  bool _loading = true;
+  String? _error;
+  String? _filter;
+
+  @override
+  void initState() {
+    super.initState();
+    // Reload when a class is created, edited or deleted anywhere in the app.
+    ClassChanges.version.addListener(_load);
+    _load();
   }
 
-  Widget _outlined(BuildContext context, String label, IconData icon) {
+  @override
+  void dispose() {
+    ClassChanges.version.removeListener(_load);
+    super.dispose();
+  }
+
+  String? _teacherId() {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _load() async {
+    final uid = _teacherId();
+    if (uid == null) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Please sign in again.';
+      });
+      return;
+    }
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final classes = await _repository.fetchFor(uid);
+
+      // A problem with payments should not hide the classes.
+      PaymentOverview? overview;
+      var paymentsFailed = false;
+      try {
+        overview = await _payments.load(uid);
+      } catch (_) {
+        paymentsFailed = true;
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _classes = classes;
+        _overview = overview;
+        _paymentsFailed = paymentsFailed;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error =
+        'Could not load your classes. Check your internet connection and try again.';
+      });
+    }
+  }
+
+  void _later(String what) {
+    _toast('$what will be added in a later sprint.');
+  }
+
+  void _toast(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _outlined(String label, IconData icon) {
     return SizedBox(
       width: double.infinity,
       height: 48,
@@ -30,59 +137,204 @@ class TeacherClassesPage extends StatelessWidget {
           shape:
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
-        onPressed: () => _later(context, label),
+        onPressed: () => _later(label),
         icon: Icon(icon, size: 18),
         label: Text(label, style: AppText.button),
       ),
     );
   }
 
+  Future<void> _edit(TeacherClass c) async {
+    final saved = await showClassEditDialog(context, item: c, service: _manage);
+    if (saved == true && mounted) {
+      _toast('Class updated');
+      ClassChanges.notify();
+    }
+  }
+
+  Future<void> _delete(TeacherClass c) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete this class?'),
+        content: Text(
+            '"${c.title}" and all of its scheduled sessions will be deleted. This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.navy),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+
+    try {
+      await _manage.delete(c);
+      if (!mounted) return;
+      _toast('Class deleted');
+      ClassChanges.notify();
+    } catch (_) {
+      if (mounted) _toast('Could not delete the class. Please try again.');
+    }
+  }
+
+  Widget _classCard(TeacherClass c) {
+    final start = c.startsAt;
+    final when = start == null
+        ? 'No date set'
+        : '${DateHelpers.longDate(start)} · ${TimeOfDay.fromDateTime(start).format(context)}';
+    final isDraft = c.status == TeacherClass.draft;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (c.subject.isNotEmpty)
+                  Text(c.subject.toUpperCase(), style: AppText.eyebrow),
+                const SizedBox(height: 4),
+                Text(c.title, style: AppText.cardTitle.copyWith(fontSize: 15)),
+                const SizedBox(height: 2),
+                Text(
+                  '${c.classType} · ${c.mode} · Rs. ${c.price} · ${c.durationMinutes} min',
+                  style: AppText.small,
+                ),
+                Text(when, style: AppText.small),
+                const SizedBox(height: 6),
+                Container(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: isDraft ? AppColors.tint : AppColors.successTint,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    isDraft ? 'Draft' : 'Published',
+                    style: AppText.chip.copyWith(
+                        color: isDraft ? AppColors.accent : AppColors.success),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          PopupMenuButton<_ClassAction>(
+            icon: const Icon(Icons.more_vert, color: AppColors.navy),
+            onSelected: (action) {
+              if (action == _ClassAction.edit) {
+                _edit(c);
+              } else {
+                _delete(c);
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: _ClassAction.edit, child: Text('Edit')),
+              PopupMenuItem(value: _ClassAction.delete, child: Text('Delete')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _classList() {
+    if (_loading && _classes.isEmpty && _error == null) {
+      return [
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 24),
+          child: Center(child: CircularProgressIndicator(color: AppColors.navy)),
+        ),
+      ];
+    }
+    if (_error != null && _classes.isEmpty) {
+      return [
+        EmptyState(title: 'Could not load classes', message: _error!),
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: _load, child: const Text('Try again')),
+      ];
+    }
+    if (_classes.isEmpty) {
+      return [
+        const EmptyState(
+          title: 'No classes yet',
+          message: 'Tap "New class" to create your first class.',
+        ),
+      ];
+    }
+    return [for (final c in _classes) _classCard(c)];
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-      children: [
-        const PageHeader(
-          eyebrow: 'Teaching',
-          title: 'Classes & notes.',
-          subtitle:
-          'Create and schedule classes, see every enrolled student and share notes.',
-        ),
-        _outlined(context, 'Material', Icons.add),
-        const SizedBox(height: 10),
-        _outlined(context, 'Note', Icons.add),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.navy,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        children: [
+          const PageHeader(
+            eyebrow: 'Teaching',
+            title: 'Classes & notes.',
+            subtitle:
+            'Create and schedule classes, see every enrolled student and share notes.',
+          ),
+          _outlined('Material', Icons.add),
+          const SizedBox(height: 10),
+          _outlined('Note', Icons.add),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.navy,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: widget.onNewClass,
+              icon: const Icon(Icons.add, size: 18),
+              label: Text('New class', style: AppText.button),
             ),
-            onPressed: onNewClass,
-            icon: const Icon(Icons.add, size: 18),
-            label: Text('New class', style: AppText.button),
           ),
-        ),
-        const SizedBox(height: 16),
-        const SectionCard(
-          child: EmptyState(
-            title: 'No classes assigned',
-            message:
-            'Ask Mentora Admin to enrol you or assign you as the teacher of a class.',
+          const SizedBox(height: 16),
+          SectionCard(
+            eyebrow: 'Your classes',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: _classList(),
+            ),
           ),
-        ),
-        const SectionCard(
-          eyebrow: 'Shared resources',
-          title: 'Class notes',
-          child: EmptyState(
-            title: 'No notes yet',
-            message: 'Add the first note for one of your classes.',
+          PaymentStatusSection(
+            overview: _overview,
+            failed: _paymentsFailed,
+            filter: _filter,
+            onFilter: (value) => setState(() => _filter = value),
           ),
-        ),
-      ],
+          const SectionCard(
+            eyebrow: 'Shared resources',
+            title: 'Class notes',
+            child: EmptyState(
+              title: 'No notes yet',
+              message: 'Add the first note for one of your classes.',
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
