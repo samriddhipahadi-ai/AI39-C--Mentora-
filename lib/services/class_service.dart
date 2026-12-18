@@ -1,85 +1,54 @@
-import '../models/teacher_class.dart';
-import '../utils/class_form_rules.dart';
-import 'class_repository.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../model/class_model.dart';
 
-/// Thrown when something the teacher entered breaks a rule.
-/// The message can be shown to the teacher as it is.
-class ClassException implements Exception {
-  const ClassException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
-
-/// Story 4.2: checks every rule, then saves a new class.
 class ClassService {
-  ClassService({ClassRepository? repository, DateTime Function()? clock})
-      : _repository = repository ?? ClassRepository.instance,
-        _clock = clock ?? DateTime.now;
+  final CollectionReference<Map<String, dynamic>> _ref =
+  FirebaseFirestore.instance.collection("classes");
 
-  final ClassRepository _repository;
-  final DateTime Function() _clock;
+  Stream<List<ClassModel>> getClasses() {
+    return _ref.snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) {
+        return ClassModel.fromMap({...doc.data(), "id": doc.id});
+      }).toList();
+    });
+  }
 
-  Future<TeacherClass> create({
-    required String teacherId,
-    required String title,
-    required String subject,
-    String description = '',
-    String classType = 'Group',
-    String mode = 'Online',
-    required int? price,
-    required int? durationMinutes,
-    required int? maxStudents,
-    required DateTime? startsAt,
-  }) async {
-    if (teacherId.trim().isEmpty) {
-      throw const ClassException('Please sign in again.');
+  Future<void> updateStatus(String id, String status, {String? reason}) async {
+    await _ref.doc(id).update({
+      "status": status,
+      if (reason != null) "rejectionReason": reason,
+    });
+  }
+
+  // For testing only. Press the button ONE time.
+  Future<void> addDummyClasses() async {
+    final batch = FirebaseFirestore.instance.batch();
+    final samples = [
+      {
+        "title": "Grade 10 Maths Crash Course",
+        "teacherName": "Ramesh Sharma",
+        "subject": "Mathematics",
+        "price": "Rs. 1500",
+        "status": "pending",
+      },
+      {
+        "title": "Physics for +2",
+        "teacherName": "Sita Karki",
+        "subject": "Physics",
+        "price": "Rs. 2000",
+        "status": "pending",
+      },
+      {
+        "title": "Spoken English",
+        "teacherName": "Anil Thapa",
+        "subject": "English",
+        "price": "Rs. 1200",
+        "status": "approved",
+      },
+    ];
+    for (final item in samples) {
+      batch.set(_ref.doc(), item);
     }
-
-    final error = ClassFormRules.checkAll(
-      title: title,
-      subject: subject,
-      description: description,
-      classType: classType,
-      mode: mode,
-      price: price,
-      durationMinutes: durationMinutes,
-      maxStudents: maxStudents,
-      startsAt: startsAt,
-      now: _clock(),
-    );
-    if (error != null) throw ClassException(error);
-
-    // The same teacher cannot make the same class twice at the same time.
-    final existing = await _repository.fetchFor(teacherId);
-    final cleanTitle = title.trim();
-    final isDuplicate = existing.any((c) =>
-    c.title.trim().toLowerCase() == cleanTitle.toLowerCase() &&
-        c.startsAt != null &&
-        c.startsAt!.isAtSameMomentAs(startsAt!));
-    if (isDuplicate) {
-      throw const ClassException(
-          'You already have a class with this title at this time.');
-    }
-
-    // A one-to-one class always has exactly one student.
-    final seats = classType == 'One-to-one' ? 1 : maxStudents!;
-
-    return _repository.create(TeacherClass(
-      id: '',
-      teacherId: teacherId,
-      title: cleanTitle,
-      subject: subject.trim(),
-      description: description.trim(),
-      classType: classType,
-      mode: mode,
-      price: price!,
-      durationMinutes: durationMinutes!,
-      maxStudents: seats,
-      startsAt: startsAt,
-      status: TeacherClass.draft,
-    ));
+    await batch.commit();
   }
 }
