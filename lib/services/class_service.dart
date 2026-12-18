@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../model/class_model.dart';
+import '../models/class_model.dart';
 
 class ClassService {
   final CollectionReference<Map<String, dynamic>> _ref =
