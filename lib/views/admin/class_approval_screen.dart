@@ -16,9 +16,95 @@ class _ClassApprovalScreenState extends State<ClassApprovalScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<void> changeStatus(String id, String newStatus) async {
+  Future<void> approve(ClassModel item) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text("Approve class?"),
+          content: Text("Approve \"${item.title}\"?"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text("Approve"),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (ok != true) return;
+
     try {
-      await service.updateStatus(id, newStatus);
+      await service.updateStatus(item.id, "approved");
+      if (!mounted) return;
+      showMessage("Class approved");
+    } catch (e) {
+      if (!mounted) return;
+      showMessage("Something went wrong: $e");
+    }
+  }
+
+  Future<void> reject(ClassModel item) async {
+    final reasonController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text("Reject class?"),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              controller: reasonController,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                hintText: "Write the reason",
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return "Reason is required";
+                }
+                if (value.trim().length < 5) {
+                  return "Write at least 5 letters";
+                }
+                return null;
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(dialogContext, true);
+                }
+              },
+              child: const Text("Reject", style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+
+    final reason = reasonController.text.trim();
+    reasonController.dispose();
+
+    if (ok != true) return;
+
+    try {
+      await service.updateStatus(item.id, "rejected", reason: reason);
+      if (!mounted) return;
+      showMessage("Class rejected");
     } catch (e) {
       if (!mounted) return;
       showMessage("Something went wrong: $e");
@@ -64,7 +150,7 @@ class _ClassApprovalScreenState extends State<ClassApprovalScreen> {
                             backgroundColor: Colors.green,
                             foregroundColor: Colors.white,
                           ),
-                          onPressed: () => changeStatus(item.id, "approved"),
+                          onPressed: () => approve(item),
                           child: const Text("Approve"),
                         ),
                       ),
@@ -75,7 +161,7 @@ class _ClassApprovalScreenState extends State<ClassApprovalScreen> {
                             backgroundColor: Colors.red,
                             foregroundColor: Colors.white,
                           ),
-                          onPressed: () => changeStatus(item.id, "rejected"),
+                          onPressed: () => reject(item),
                           child: const Text("Reject"),
                         ),
                       ),
@@ -104,15 +190,6 @@ class _ClassApprovalScreenState extends State<ClassApprovalScreen> {
               Tab(text: "Rejected"),
             ],
           ),
-        ),
-        // Day 2 testing button. We remove it on Day 3.
-        floatingActionButton: FloatingActionButton(
-          onPressed: () async {
-            await service.addDummyClasses();
-            if (!mounted) return;
-            showMessage("Sample classes added");
-          },
-          child: const Icon(Icons.add),
         ),
         body: StreamBuilder<List<ClassModel>>(
           stream: service.getClasses(),
