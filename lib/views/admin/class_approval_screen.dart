@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../model/class_model.dart';
-import '../../service/class_service.dart';
+import '../../models/class_model.dart';
+import '../../services/class_service.dart';
 
 class ClassApprovalScreen extends StatefulWidget {
   const ClassApprovalScreen({super.key});
