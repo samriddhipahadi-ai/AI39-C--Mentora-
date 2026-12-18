@@ -19,11 +19,36 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
   }
 
   Future<void> toggleBlock(StudentModel student) async {
+    final isBlocked = student.status == "blocked";
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(isBlocked ? "Unblock student?" : "Block student?"),
+          content: Text(
+            isBlocked
+                ? "${student.name} will be able to use the app again."
+                : "${student.name} will not be able to use the app.",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(isBlocked ? "Unblock" : "Block"),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (ok != true) return;
+
     try {
-      await service.updateStatus(
-        student.id,
-        student.status == "active" ? "blocked" : "active",
-      );
+      await service.updateStatus(student.id, isBlocked ? "active" : "blocked");
     } catch (e) {
       if (!mounted) return;
       showMessage("Something went wrong: $e");
@@ -60,18 +85,114 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     );
   }
 
+  Future<void> showAddStudent() async {
+    final formKey = GlobalKey<FormState>();
+    final nameController = TextEditingController();
+    final emailController = TextEditingController();
+    final phoneController = TextEditingController();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text("Add student"),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: nameController,
+                    decoration: const InputDecoration(labelText: "Name"),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return "Name is required";
+                      }
+                      if (value.trim().length < 3) {
+                        return "Name is too short";
+                      }
+                      return null;
+                    },
+                  ),
+                  TextFormField(
+                    controller: emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: "Email"),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return "Email is required";
+                      }
+                      final regex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+                      if (!regex.hasMatch(value.trim())) {
+                        return "Enter a valid email";
+                      }
+                      return null;
+                    },
+                  ),
+                  TextFormField(
+                    controller: phoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(labelText: "Phone"),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return "Phone is required";
+                      }
+                      if (!RegExp(r'^\d{10}$').hasMatch(value.trim())) {
+                        return "Phone must be 10 digits";
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(dialogContext, true);
+                }
+              },
+              child: const Text("Save"),
+            ),
+          ],
+        );
+      },
+    );
+
+    final name = nameController.text.trim();
+    final email = emailController.text.trim();
+    final phone = phoneController.text.trim();
+
+    nameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+
+    if (ok != true) return;
+
+    try {
+      await service.addStudent(name, email, phone);
+      if (!mounted) return;
+      showMessage("Student added");
+    } catch (e) {
+      if (!mounted) return;
+      showMessage("Something went wrong: $e");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text("Student Management")),
-      // Day 2 testing button. We replace it on Day 3.
       floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          await service.addDummyStudents();
-          if (!mounted) return;
-          showMessage("Sample students added");
-        },
-        child: const Icon(Icons.add),
+        onPressed: showAddStudent,
+        child: const Icon(Icons.person_add),
       ),
       body: Column(
         children: [
