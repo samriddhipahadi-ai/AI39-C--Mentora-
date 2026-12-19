@@ -33,7 +33,7 @@ class ClassModel {
       title: map["title"] ?? "",
       teacherName: map["teacherName"] ?? "",
       subject: map["subject"] ?? "",
-      price: map["price"] ?? "",
+      price: (map["price"] ?? "").toString(),
       status: map["status"] ?? "pending",
     );
   }

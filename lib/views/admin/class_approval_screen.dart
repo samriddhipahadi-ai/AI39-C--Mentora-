@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import '../../model/class_model.dart';
-import '../../service/class_service.dart';
+﻿import 'package:flutter/material.dart';
+import '../../models/class_model.dart';
+import '../../services/class_approval_service.dart';
 
 class ClassApprovalScreen extends StatefulWidget {
   const ClassApprovalScreen({super.key});
@@ -10,7 +10,7 @@ class ClassApprovalScreen extends StatefulWidget {
 }
 
 class _ClassApprovalScreenState extends State<ClassApprovalScreen> {
-  final service = ClassService();
+  final service = ClassApprovalService();
 
   void showMessage(String text) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -214,3 +214,4 @@ class _ClassApprovalScreenState extends State<ClassApprovalScreen> {
     );
   }
 }
+
