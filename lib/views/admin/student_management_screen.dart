@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../models/student_model.dart';
-import '../../services/student_service.dart';
+import '../../model/student_model.dart';
+import '../../service/student_service.dart';
 
 class StudentManagementScreen extends StatefulWidget {
   const StudentManagementScreen({super.key});
