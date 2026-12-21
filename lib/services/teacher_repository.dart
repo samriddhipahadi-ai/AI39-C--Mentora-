@@ -12,12 +12,15 @@ abstract class TeacherRepository {
 }
 
 class FirestoreTeacherRepository implements TeacherRepository {
+  /// Only teachers approved by the admin (story 5.3) are shown to students.
   @override
   Future<List<Teacher>> fetchTeachers() async {
     final snapshot =
     await FirebaseFirestore.instance.collection('teachers').get();
     return [
-      for (final doc in snapshot.docs) Teacher.fromMap(doc.id, doc.data()),
+      for (final doc in snapshot.docs)
+        if (Teacher.fromMap(doc.id, doc.data()).isApproved)
+          Teacher.fromMap(doc.id, doc.data()),
     ];
   }
 }
