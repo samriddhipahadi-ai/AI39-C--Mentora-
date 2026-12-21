@@ -214,4 +214,3 @@ class _ClassApprovalScreenState extends State<ClassApprovalScreen> {
     );
   }
 }
-
