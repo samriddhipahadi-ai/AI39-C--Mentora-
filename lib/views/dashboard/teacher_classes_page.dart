@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/teacher_class.dart';
+import '../../services/class_approval_service.dart';
 import '../../services/class_changes.dart';
 import '../../services/class_manage_service.dart';
 import '../../services/class_repository.dart';
@@ -15,7 +16,7 @@ import 'widgets/class_edit_dialog.dart';
 import 'widgets/page_header.dart';
 import 'widgets/payment_status_section.dart';
 
-enum _ClassAction { edit, delete }
+enum _ClassAction { edit, submit, delete }
 
 class TeacherClassesPage extends StatefulWidget {
   const TeacherClassesPage({
@@ -24,12 +25,14 @@ class TeacherClassesPage extends StatefulWidget {
     this.repository,
     this.paymentService,
     this.manageService,
+    this.approvalService,
   });
 
   final VoidCallback onNewClass;
   final ClassRepository? repository;
   final PaymentService? paymentService;
   final ClassManageService? manageService;
+  final ClassApprovalService? approvalService;
 
   @override
   State<TeacherClassesPage> createState() => _TeacherClassesPageState();
@@ -42,6 +45,8 @@ class _TeacherClassesPageState extends State<TeacherClassesPage> {
       widget.paymentService ?? PaymentService();
   late final ClassManageService _manage =
       widget.manageService ?? ClassManageService();
+  late final ClassApprovalService _approval =
+      widget.approvalService ?? ClassApprovalService();
 
   List<TeacherClass> _classes = [];
   PaymentOverview? _overview;
@@ -69,6 +74,14 @@ class _TeacherClassesPageState extends State<TeacherClassesPage> {
       return FirebaseAuth.instance.currentUser?.uid;
     } catch (_) {
       return null;
+    }
+  }
+
+  String _teacherName() {
+    try {
+      return FirebaseAuth.instance.currentUser?.displayName ?? '';
+    } catch (_) {
+      return '';
     }
   }
 
@@ -152,6 +165,38 @@ class _TeacherClassesPageState extends State<TeacherClassesPage> {
     }
   }
 
+  Future<void> _submit(TeacherClass c) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Submit for approval?'),
+        content: Text(
+            '"${c.title}" will be sent to the admin. Students can see it once it is approved.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.navy),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Submit'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+
+    try {
+      await _approval.submitForApproval(c.id, _teacherName());
+      if (!mounted) return;
+      _toast('Sent to admin for approval');
+      ClassChanges.notify();
+    } catch (_) {
+      if (mounted) _toast('Could not submit the class. Please try again.');
+    }
+  }
+
   Future<void> _delete(TeacherClass c) async {
     final yes = await showDialog<bool>(
       context: context,
@@ -184,12 +229,36 @@ class _TeacherClassesPageState extends State<TeacherClassesPage> {
     }
   }
 
+  String _statusLabel(String status) {
+    if (status == TeacherClass.draft) return 'Draft';
+    if (status == 'pending') return 'Pending approval';
+    if (status == 'approved') return 'Approved';
+    if (status == 'rejected') return 'Rejected';
+    return 'Published';
+  }
+
+  Color _statusBackground(String status) {
+    if (status == TeacherClass.draft || status == 'pending') {
+      return AppColors.tint;
+    }
+    if (status == 'rejected') return Colors.red.shade50;
+    return AppColors.successTint;
+  }
+
+  Color _statusColor(String status) {
+    if (status == TeacherClass.draft || status == 'pending') {
+      return AppColors.accent;
+    }
+    if (status == 'rejected') return Colors.red.shade700;
+    return AppColors.success;
+  }
+
   Widget _classCard(TeacherClass c) {
     final start = c.startsAt;
     final when = start == null
         ? 'No date set'
         : '${DateHelpers.longDate(start)} · ${TimeOfDay.fromDateTime(start).format(context)}';
-    final isDraft = c.status == TeacherClass.draft;
+    final canSubmit = c.status == TeacherClass.draft || c.status == 'rejected';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -221,13 +290,12 @@ class _TeacherClassesPageState extends State<TeacherClassesPage> {
                   padding:
                   const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                   decoration: BoxDecoration(
-                    color: isDraft ? AppColors.tint : AppColors.successTint,
+                    color: _statusBackground(c.status),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    isDraft ? 'Draft' : 'Published',
-                    style: AppText.chip.copyWith(
-                        color: isDraft ? AppColors.accent : AppColors.success),
+                    _statusLabel(c.status),
+                    style: AppText.chip.copyWith(color: _statusColor(c.status)),
                   ),
                 ),
               ],
@@ -238,13 +306,21 @@ class _TeacherClassesPageState extends State<TeacherClassesPage> {
             onSelected: (action) {
               if (action == _ClassAction.edit) {
                 _edit(c);
+              } else if (action == _ClassAction.submit) {
+                _submit(c);
               } else {
                 _delete(c);
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: _ClassAction.edit, child: Text('Edit')),
-              PopupMenuItem(value: _ClassAction.delete, child: Text('Delete')),
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: _ClassAction.edit, child: Text('Edit')),
+              if (canSubmit)
+                const PopupMenuItem(
+                  value: _ClassAction.submit,
+                  child: Text('Submit for approval'),
+                ),
+              const PopupMenuItem(
+                  value: _ClassAction.delete, child: Text('Delete')),
             ],
           ),
         ],
