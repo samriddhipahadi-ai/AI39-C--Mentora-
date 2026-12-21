@@ -5,6 +5,7 @@ import 'widgets/mentora_brand.dart';
 import 'widgets/form_field_box.dart';
 import '../models/account_role.dart';
 import '../models/user_profile.dart';
+import '../services/account_status_service.dart';
 import '../services/profile_store.dart';
 import '../services/user_repository.dart';
 import '../theme/app_text_styles.dart';
@@ -42,6 +43,16 @@ class _SignInPageState extends State<SignInPage> {
           SnackBar(content: Text(_auth.errorMessage ?? 'Could not sign in.')));
       return;
     }
+
+    // Blocked or removed accounts cannot use the app (story 5.2).
+    if (await AccountStatusService.isBlocked()) {
+      await UserRepository.instance.signOut();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('This account is blocked. Contact Mentora Admin.')));
+      return;
+    }
+    if (!mounted) return;
 
     // 2. Read the saved profile (and its role) from Firestore.
     UserProfile? profile;
@@ -190,7 +201,7 @@ class _SignInPageState extends State<SignInPage> {
                                 onPressed: () => ScaffoldMessenger.of(context)
                                     .showSnackBar(const SnackBar(
                                     content: Text(
-                                        'Admin login page is not part of Sprint 1 yet.'))),
+                                        'Admins: sign in above with your admin email and password.'))),
                                 child: const Text('Admin Login',
                                     style: TextStyle(
                                         color: Colors.grey,
