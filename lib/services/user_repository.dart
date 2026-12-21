@@ -47,10 +47,18 @@ class FirestoreUserRepository implements UserRepository {
 
     // A teacher is also published in `teachers`, so students can find them.
     if (profile.isTeacher) {
-      await FirebaseFirestore.instance
-          .collection('teachers')
-          .doc(doc.id)
-          .set(TeacherPublisher.toMap(profile), SetOptions(merge: true));
+      final teacherDoc =
+      FirebaseFirestore.instance.collection('teachers').doc(doc.id);
+      final data = TeacherPublisher.toMap(profile);
+
+      // A brand new teacher waits for the admin (story 5.3).
+      // An existing teacher keeps the status the admin gave.
+      final existing = await teacherDoc.get();
+      if (!existing.exists) {
+        data['status'] = 'pending';
+      }
+
+      await teacherDoc.set(data, SetOptions(merge: true));
     }
   }
 
