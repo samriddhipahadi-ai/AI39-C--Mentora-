@@ -1,4 +1,4 @@
-
+﻿
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -12,7 +12,6 @@ import 'package:mentora/views/account_registration_page.dart';
 import 'package:mentora/views/welcome_page.dart';
 import 'package:mentora/views/sign_in_page.dart';
 import 'package:mentora/views/forget_password_page.dart';
-import 'package:mentora/views/admin/admin_login_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
