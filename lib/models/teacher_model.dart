@@ -1,68 +1,73 @@
-// One teacher as the admin sees them (Firestore collection "teachers").
-// The real documents have "subjects" (a list) and "experienceYears" (a number),
-// so fromMap turns them into simple text for the admin screen.
-class TeacherModel {
-  final String id;
-  final String name;
-  final String email;
-  final String subject;
-  final String qualification;
-  final String experience;
-  final String status; // pending, approved, rejected
-
-  TeacherModel({
+/// One teacher as stored in the Firestore collection `teachers`.
+class Teacher {
+  const Teacher({
     required this.id,
     required this.name,
-    required this.email,
-    required this.subject,
     required this.qualification,
-    required this.experience,
-    this.status = "pending",
+    this.about = '',
+    this.subjects = const [],
+    this.levels = const [],
+    this.rating = 0,
+    this.reviews = 0,
+    this.experienceYears = 0,
+    this.availability = '',
+    this.pricePerClass = 0,
+    this.status = pending,
   });
 
-  Map<String, dynamic> toMap() {
-    return {
-      "id": id,
-      "name": name,
-      "email": email,
-      "subject": subject,
-      "qualification": qualification,
-      "experience": experience,
-      "status": status,
-    };
-  }
+  static const pending = 'pending';
+  static const approved = 'approved';
+  static const rejected = 'rejected';
 
-  factory TeacherModel.fromMap(Map<String, dynamic> map) {
-    final subjects = map["subjects"];
-    final subjectText = subjects is List
-        ? subjects.join(", ")
-        : (map["subject"] ?? "").toString();
+  final String id;
+  final String name;
+  final String qualification;
+  final String about;
+  final List<String> subjects;
+  final List<String> levels;
+  final double rating;
+  final int reviews;
+  final int experienceYears;
+  final String availability;
+  final int pricePerClass;
 
-    final years = map["experienceYears"];
-    final experienceText = years is num
-        ? "${years.toInt()} years"
-        : (map["experience"] ?? "").toString();
+  /// pending, approved or rejected. Students only see approved teachers.
+  final String status;
 
-    return TeacherModel(
-      id: (map["id"] ?? "").toString(),
-      name: (map["name"] ?? "").toString(),
-      email: (map["email"] ?? "").toString(),
-      subject: subjectText,
-      qualification: (map["qualification"] ?? "").toString(),
-      experience: experienceText,
-      status: (map["status"] ?? "pending").toString(),
-    );
-  }
+  bool get isApproved => status == approved;
 
-  TeacherModel copyWith({String? status}) {
-    return TeacherModel(
+  /// Lower-case text used by the search box.
+  String get searchText =>
+      '$name $qualification ${subjects.join(' ')}'.toLowerCase();
+
+  factory Teacher.fromMap(String id, Map<String, dynamic> map) {
+    return Teacher(
       id: id,
-      name: name,
-      email: email,
-      subject: subject,
-      qualification: qualification,
-      experience: experience,
-      status: status ?? this.status,
+      name: (map['name'] as String?) ?? '',
+      qualification: (map['qualification'] as String?) ?? '',
+      about: (map['about'] as String?) ?? '',
+      subjects: List<String>.from(map['subjects'] ?? const []),
+      levels: List<String>.from(map['levels'] ?? const []),
+      rating: (map['rating'] as num?)?.toDouble() ?? 0,
+      reviews: (map['reviews'] as num?)?.toInt() ?? 0,
+      experienceYears: (map['experienceYears'] as num?)?.toInt() ?? 0,
+      availability: (map['availability'] as String?) ?? '',
+      pricePerClass: (map['pricePerClass'] as num?)?.toInt() ?? 0,
+      status: (map['status'] as String?) ?? pending,
     );
   }
+
+  Map<String, dynamic> toMap() => {
+    'name': name,
+    'qualification': qualification,
+    'about': about,
+    'subjects': subjects,
+    'levels': levels,
+    'rating': rating,
+    'reviews': reviews,
+    'experienceYears': experienceYears,
+    'availability': availability,
+    'pricePerClass': pricePerClass,
+    'status': status,
+  };
 }
