@@ -7,9 +7,13 @@ import '../admin/admin_home_page.dart';
 import '../profile/student_profile_page.dart';
 import '../profile/teacher_profile_page.dart';
 import '../sign_in_page.dart';
+import 'browse_classes_page.dart';
 import 'discover_page.dart';
+import 'enrolment_requests_page.dart';
+import 'live_classes_page.dart';
 import 'messages_page.dart';
 import 'my_classes_page.dart';
+import 'my_live_classes_page.dart';
 import 'student_home_page.dart';
 import 'teacher_classes_page.dart';
 import 'teacher_create_class_page.dart';
@@ -94,7 +98,7 @@ class _DashboardShellState extends State<DashboardShell> {
         bottom: false,
         child: Column(
           children: [
-            const _TopBar(),
+            _TopBar(profile: profile),
             // IndexedStack keeps every tab alive, so a half-filled form is not lost.
             Expanded(
               child: IndexedStack(index: _index, children: _pages(profile)),
@@ -121,7 +125,33 @@ class _DashboardShellState extends State<DashboardShell> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  const _TopBar({required this.profile});
+
+  final UserProfile profile;
+
+  void _open(BuildContext context, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
+  Widget _button({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(left: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: Icon(icon, color: AppColors.navy, size: 20),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -131,18 +161,33 @@ class _TopBar extends StatelessWidget {
         children: [
           const Icon(Icons.school, color: AppColors.navy, size: 28),
           const Spacer(),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+          if (profile.isTeacher) ...[
+            _button(
+              tooltip: 'Enrolment requests',
+              icon: Icons.how_to_reg_outlined,
+              onPressed: () => _open(context, const EnrolmentRequestsPage()),
             ),
-            child: IconButton(
-              tooltip: 'Dark mode (later sprint)',
-              onPressed: () {},
-              icon: const Icon(Icons.dark_mode_outlined,
-                  color: AppColors.navy, size: 20),
+            _button(
+              tooltip: 'Live classes',
+              icon: Icons.videocam_outlined,
+              onPressed: () => _open(context, const LiveClassesPage()),
             ),
+          ] else ...[
+            _button(
+              tooltip: 'Browse classes',
+              icon: Icons.menu_book_outlined,
+              onPressed: () => _open(context, const BrowseClassesPage()),
+            ),
+            _button(
+              tooltip: 'My live classes',
+              icon: Icons.live_tv_outlined,
+              onPressed: () => _open(context, const MyLiveClassesPage()),
+            ),
+          ],
+          _button(
+            tooltip: 'Dark mode (later sprint)',
+            icon: Icons.dark_mode_outlined,
+            onPressed: () {},
           ),
         ],
       ),
