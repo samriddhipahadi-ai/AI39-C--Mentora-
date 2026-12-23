@@ -58,6 +58,17 @@ class EnrollmentService {
     });
   }
 
+  /// A student takes back a request that is still waiting.
+  Future<void> cancel(String id) async {
+    final doc = _ref.doc(id);
+    final existing = await doc.get();
+    if (existing.data()?['status'] != Enrollment.pending) {
+      throw EnrollmentException(
+          'Only a waiting request can be cancelled.');
+    }
+    await doc.delete();
+  }
+
   /// Teacher or admin decides (stories 6.2 and 6.4).
   Future<void> setStatus(String id, String status, {String? reason}) async {
     await _ref.doc(id).update({
