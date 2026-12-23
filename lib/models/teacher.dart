@@ -12,7 +12,13 @@ class Teacher {
     this.experienceYears = 0,
     this.availability = '',
     this.pricePerClass = 0,
+    this.status = pending,
   });
+
+  /// Admin checking states (story 5.3).
+  static const String pending = 'pending';
+  static const String approved = 'approved';
+  static const String rejected = 'rejected';
 
   final String id;
   final String name;
@@ -25,6 +31,12 @@ class Teacher {
   final int experienceYears;
   final String availability;
   final int pricePerClass;
+
+  /// "pending", "approved" or "rejected". Only the admin screen changes it.
+  final String status;
+
+  /// Only approved teachers are shown to students.
+  bool get isApproved => status == approved;
 
   /// Lower-case text used by the search box.
   String get searchText =>
@@ -43,9 +55,12 @@ class Teacher {
       experienceYears: (map['experienceYears'] as num?)?.toInt() ?? 0,
       availability: (map['availability'] as String?) ?? '',
       pricePerClass: (map['pricePerClass'] as num?)?.toInt() ?? 0,
+      status: ((map['status'] as String?) ?? pending).toLowerCase(),
     );
   }
 
+  // `status` is not written here on purpose: saving a profile must never
+  // change what the admin decided.
   Map<String, dynamic> toMap() => {
     'name': name,
     'qualification': qualification,

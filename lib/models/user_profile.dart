@@ -56,6 +56,9 @@ class UserProfile {
 
   bool get isTeacher => role == AccountRole.teacher;
 
+  /// An admin goes to the admin home page (story 5.1).
+  bool get isAdmin => role == AccountRole.admin;
+
   /// First letter of the name, shown when there is no photo.
   String get initial =>
       name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
