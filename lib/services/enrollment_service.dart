@@ -63,15 +63,34 @@ class EnrollmentService {
     final doc = _ref.doc(id);
     final existing = await doc.get();
     if (existing.data()?['status'] != Enrollment.pending) {
-      throw EnrollmentException(
-          'Only a waiting request can be cancelled.');
+      throw EnrollmentException('Only a waiting request can be cancelled.');
     }
     await doc.delete();
   }
 
   /// Teacher or admin decides (stories 6.2 and 6.4).
+  ///
+  /// Allowed changes: pending to approved or rejected, and approved to
+  /// removed. Asking for the status it already has does nothing.
   Future<void> setStatus(String id, String status, {String? reason}) async {
-    await _ref.doc(id).update({
+    final doc = _ref.doc(id);
+    final snapshot = await doc.get();
+    final current = snapshot.data()?['status'];
+
+    if (current == null) {
+      throw EnrollmentException('This request no longer exists.');
+    }
+    if (current == status) return;
+
+    final allowed = (current == Enrollment.pending &&
+        (status == Enrollment.approved ||
+            status == Enrollment.rejected)) ||
+        (current == Enrollment.approved && status == Enrollment.removed);
+    if (!allowed) {
+      throw EnrollmentException('This request was already handled.');
+    }
+
+    await doc.update({
       'status': status,
       'reason': reason ?? '',
       'decidedAt': FieldValue.serverTimestamp(),
