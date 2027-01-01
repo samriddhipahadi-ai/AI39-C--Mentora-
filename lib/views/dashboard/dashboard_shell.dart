@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../models/account_role.dart';
 import '../../models/user_profile.dart';
 import '../../services/profile_store.dart';
 import '../../theme/app_colors.dart';
-import '../admin/admin_home_page.dart';
+import '../admin/admin_shell.dart';
 import '../profile/student_profile_page.dart';
 import '../profile/teacher_profile_page.dart';
 import '../sign_in_page.dart';
@@ -44,7 +45,6 @@ const _teacherTabs = [
 
 /// The screen shown after login. It reads the signed-in user's role and shows
 /// the student or the teacher bottom navigation (story 2.4).
-/// An admin goes to the admin home instead (story 5.1).
 class DashboardShell extends StatefulWidget {
   const DashboardShell({super.key});
 
@@ -82,9 +82,8 @@ class _DashboardShellState extends State<DashboardShell> {
     final profile = ProfileStore.instance.current;
     // Nobody is signed in, so send them to the sign-in page.
     if (profile == null) return const SignInPage();
-
-    // Admins have their own home page.
-    if (profile.isAdmin) return const AdminHomePage();
+    // Admin has its own dashboard.
+    if (profile.role == AccountRole.admin) return const AdminShell();
 
     final tabs = profile.isTeacher ? _teacherTabs : _studentTabs;
 
