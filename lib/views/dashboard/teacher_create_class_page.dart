@@ -11,6 +11,7 @@ import '../../utils/date_helpers.dart';
 import '../widgets/form_field_box.dart';
 import '../widgets/section_card.dart';
 import 'widgets/page_header.dart';
+import '../../services/classwork_repository.dart';
 
 /// Teacher "Create" tab: the "Create and schedule a class" form (story 4.2).
 /// Saving now stores the class in Firestore as a draft.
@@ -106,45 +107,35 @@ class _TeacherCreateClassPageState extends State<TeacherCreateClassPage> {
   }
 
   Future<void> _submit() async {
-    if (_saving) return;
     if (!_formKey.currentState!.validate()) return;
+    final messenger = ScaffoldMessenger.of(context);
     if (_when == null) {
-      _message('Choose a date and time.');
+      messenger.showSnackBar(const SnackBar(content: Text('Choose a date and time.')));
       return;
     }
-    final teacherId = _teacherId();
-    if (teacherId == null) {
-      _message('Please sign in again.');
-      return;
-    }
-
-    setState(() => _saving = true);
     try {
-      await _service.create(
-        teacherId: teacherId,
-        title: _title.text,
-        subject: _subject.text,
-        description: _description.text,
-        classType: _type,
-        mode: _mode,
-        price: ClassFormRules.parseNumber(_price.text),
-        durationMinutes: ClassFormRules.parseNumber(_duration.text),
-        maxStudents: ClassFormRules.parseNumber(_maxStudents.text),
-        startsAt: _when,
-      );
-      if (!mounted) return;
-      _resetForm();
-      ClassChanges.notify();
-      _message('Class saved as a draft.');
-    } on ClassException catch (e) {
-      if (!mounted) return;
-      _message(e.message);
+      await ClassworkRepository.instance.createClass({
+        'title': _title.text.trim(),
+        'subject': _subject.text.trim(),
+        'description': _description.text.trim(),
+        'type': _type,
+        'mode': _mode,
+        'price': int.parse(_price.text.trim()),
+        'duration': int.parse(_duration.text.trim()),
+        'maxStudents': int.parse(_maxStudents.text.trim()),
+        'startsAt': _when!.toIso8601String(),
+        'status': 'draft',
+      });
     } catch (_) {
-      if (!mounted) return;
-      _message('Could not save the class. Check your internet connection and try again.');
-    } finally {
-      if (mounted) setState(() => _saving = false);
+      messenger.showSnackBar(const SnackBar(content: Text('Could not save the class.')));
+      return;
     }
+    if (!mounted) return;
+    for (final c in [_title, _subject, _description, _price]) {
+      c.clear();
+    }
+    setState(() => _when = null);
+    messenger.showSnackBar(const SnackBar(content: Text('Draft class saved.')));
   }
 
   Widget _dropdown(String label, String value, List<String> options,

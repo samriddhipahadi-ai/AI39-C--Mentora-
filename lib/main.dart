@@ -12,6 +12,7 @@ import 'package:mentora/views/account_registration_page.dart';
 import 'package:mentora/views/welcome_page.dart';
 import 'package:mentora/views/sign_in_page.dart';
 import 'package:mentora/views/forget_password_page.dart';
+import 'package:mentora/services/classwork_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +23,7 @@ Future<void> main() async {
 
   // Profiles are now saved in and loaded from Firestore.
   UserRepository.instance = FirestoreUserRepository();
+  ClassworkRepository.instance = FirestoreClassworkRepository();
 
   // Debug only: fills the teachers collection the first time.
   if (kDebugMode) {
