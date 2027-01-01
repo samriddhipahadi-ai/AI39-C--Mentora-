@@ -101,12 +101,6 @@ class _StudentEditFormState extends State<StudentEditForm> {
       return;
     }
 
-    if (_levels.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Select at least one teaching level.')));
-      return;
-    }
-
     // Start from the newest saved profile so a photo picked meanwhile is kept.
     final store = ProfileStore.instance;
     final base = store.current ?? widget.profile;

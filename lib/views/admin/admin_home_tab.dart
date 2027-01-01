@@ -4,22 +4,23 @@ import '../../services/admin_repository.dart';
 import '../../services/profile_store.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/admin_logic.dart';
-import '../dashboard/widgets/stat_card.dart';
+import 'admin_widgets.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/section_card.dart';
-import 'admin_widgets.dart';
 
 /// Home tab: overview numbers and notifications.
 class AdminHomeTab extends StatelessWidget {
-  const AdminHomeTab({super.key});
+  const AdminHomeTab({super.key, required this.showNotifications});
+
+  final bool showNotifications;
 
   @override
   Widget build(BuildContext context) {
     return AdminData(
       collections: const ['users', 'classes', 'enrolments', 'payments'],
-      builder: (context, data) => AdminSubTabs(
-        labels: const ['Overview', 'Notifications'],
-        pages: [_overview(context, data), _notifications(data)],
+      builder: (context, data) => IndexedStack(
+        index: showNotifications ? 1 : 0,
+        children: [_overview(context, data), _notifications(data)],
       ),
     );
   }

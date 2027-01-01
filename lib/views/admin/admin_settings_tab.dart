@@ -2,16 +2,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/admin_repository.dart';
-import '../../views/admin/admin_sample_data.dart';
+import 'admin_sample_data.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/section_card.dart';
-import 'admin_categories.dart';
 import 'admin_widgets.dart';
 
 /// Platform settings: announcements, categories and reports.
 class AdminSettingsTab extends StatefulWidget {
-  const AdminSettingsTab({super.key});
+  const AdminSettingsTab({super.key, required this.onManageCategories});
+
+  final VoidCallback onManageCategories;
 
   @override
   State<AdminSettingsTab> createState() => _AdminSettingsTabState();
@@ -41,13 +43,27 @@ class _AdminSettingsTabState extends State<AdminSettingsTab> {
     });
   }
 
+  Future<void> _addSampleData() async {
+    final messenger = ScaffoldMessenger.of(context);
+    await adminAction(context, () async {
+      await AdminSampleData.addIfEmpty();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Sample data added.')),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return AdminPage(
       children: [
-        const AdminHeading(
-          'Platform settings',
-          'Manage notifications, categories, announcements and reports.',
+        // Debug builds only: press and hold the heading to add demo records.
+        GestureDetector(
+          onLongPress: kDebugMode ? _addSampleData : null,
+          child: const AdminHeading(
+            'Platform settings',
+            'Manage notifications, categories, announcements and reports.',
+          ),
         ),
         SectionCard(
           title: 'Announcements',
@@ -77,17 +93,36 @@ class _AdminSettingsTabState extends State<AdminSettingsTab> {
         ),
         SectionCard(
           title: 'Categories',
-          child: AdminButton.light(
-            'Manage categories',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => Scaffold(
-                  appBar: AppBar(title: const Text('Categories')),
-                  body: const AdminCategories(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AdminData(
+                collections: const ['categories'],
+                builder: (context, data) => Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final c in data['categories']!)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.tint,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(c.text('name'), style: AppText.bodyDark),
+                      ),
+                  ],
                 ),
               ),
-            ),
+              const SizedBox(height: 10),
+              AdminButton.light(
+                'Manage categories',
+                onPressed: widget.onManageCategories,
+              ),
+            ],
           ),
         ),
         const SectionCard(
@@ -97,11 +132,6 @@ class _AdminSettingsTabState extends State<AdminSettingsTab> {
             message: 'Complaint intake isn\'t enabled yet.',
           ),
         ),
-        if (kDebugMode)
-          AdminButton.light(
-            'Add sample data (debug only)',
-            onPressed: () => adminAction(context, AdminSampleData.addIfEmpty),
-          ),
       ],
     );
   }

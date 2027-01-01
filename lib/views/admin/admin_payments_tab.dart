@@ -13,6 +13,29 @@ import 'admin_widgets.dart';
 class AdminPaymentsTab extends StatelessWidget {
   const AdminPaymentsTab({super.key});
 
+  /// Handled in MainActivity.kt.
+  static const _downloads = MethodChannel('mentora/downloads');
+
+  Future<void> _download(BuildContext context, List<AdminDoc> payments) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final csv = PaymentReport.csv(payments);
+    final name =
+        'mentora_payments_${DateTime.now().millisecondsSinceEpoch}.csv';
+    String message;
+    try {
+      await _downloads.invokeMethod<void>('saveCsv', {
+        'name': name,
+        'text': csv,
+      });
+      message = 'Saved $name to Downloads.';
+    } catch (_) {
+      // Web and very old phones: copy the text instead.
+      await Clipboard.setData(ClipboardData(text: csv));
+      message = 'Could not save a file here. CSV copied instead.';
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return AdminData(
@@ -29,18 +52,8 @@ class AdminPaymentsTab extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: AdminButton.light(
-                'Copy CSV',
-                onPressed: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  await Clipboard.setData(
-                    ClipboardData(text: PaymentReport.csv(payments)),
-                  );
-                  messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text('CSV copied. Paste it into a spreadsheet.'),
-                    ),
-                  );
-                },
+                'Download CSV',
+                onPressed: () => _download(context, payments),
               ),
             ),
             const SizedBox(height: 16),
@@ -178,7 +191,9 @@ class _PaymentCardState extends State<_PaymentCard> {
           const SizedBox(height: 8),
           Text(AdminLogic.rupees(p.number('amount')), style: AppText.cardTitle),
           Text(
-            received ? 'Received · ${p.text('method')}' : 'Not received yet',
+            received
+                ? 'Received · ${p.text('method')}'
+                : p.text('note', 'Not received yet'),
             style: AppText.body,
           ),
           Text(
@@ -186,7 +201,11 @@ class _PaymentCardState extends State<_PaymentCard> {
             style: AppText.body,
           ),
           if (p.text('reference').isNotEmpty)
-            Text('Reference: ${p.text('reference')}', style: AppText.body),
+            Text(
+              '${received ? 'Reference' : 'Test reference'}: '
+                  '${p.text('reference')}',
+              style: AppText.body,
+            ),
           if (!received)
           // Material lets the tile draw its tap effect on the white card.
             Material(
@@ -194,6 +213,7 @@ class _PaymentCardState extends State<_PaymentCard> {
               child: ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 shape: const Border(),
+                controlAffinity: ListTileControlAffinity.leading,
                 title: Text('Record receipt', style: AppText.bodyDark),
                 children: [
                   DropdownButtonFormField<String>(

@@ -123,7 +123,17 @@ class AdminHeading extends StatelessWidget {
 
 /// Two buttons at the top of a screen, e.g. "Requests" and "User List".
 class AdminSubTabs extends StatefulWidget {
-  const AdminSubTabs({super.key, required this.labels, required this.pages});
+  const AdminSubTabs({
+    super.key,
+    required this.labels,
+    required this.pages,
+    this.index,
+    this.onChanged,
+  });
+
+  /// Leave both empty to let the widget remember the selected tab itself.
+  final int? index;
+  final ValueChanged<int>? onChanged;
 
   final List<String> labels;
   final List<Widget> pages;
@@ -133,10 +143,16 @@ class AdminSubTabs extends StatefulWidget {
 }
 
 class _AdminSubTabsState extends State<AdminSubTabs> {
-  int _index = 0;
+  int _own = 0;
+
+  void _select(int i) {
+    setState(() => _own = i);
+    widget.onChanged?.call(i);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final selected = widget.index ?? _own;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -146,17 +162,17 @@ class _AdminSubTabsState extends State<AdminSubTabs> {
             spacing: 8,
             children: [
               for (var i = 0; i < widget.labels.length; i++)
-                i == _index
+                i == selected
                     ? AdminButton(widget.labels[i], onPressed: () {})
                     : AdminButton.light(
                   widget.labels[i],
-                  onPressed: () => setState(() => _index = i),
+                  onPressed: () => _select(i),
                 ),
             ],
           ),
         ),
         Expanded(
-          child: IndexedStack(index: _index, children: widget.pages),
+          child: IndexedStack(index: selected, children: widget.pages),
         ),
       ],
     );
@@ -199,6 +215,9 @@ class AdminButton extends StatelessWidget {
         minimumSize: size,
         shape: shape,
         backgroundColor: AppColors.navy,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: const Color(0xFF7A8796),
+        disabledForegroundColor: Colors.white,
       ),
       onPressed: onPressed,
       child: Text(label, style: AppText.button),
@@ -208,16 +227,19 @@ class AdminButton extends StatelessWidget {
 
 /// Small coloured pill such as "approved" or "pending".
 class StatusChip extends StatelessWidget {
-  const StatusChip(this.status, {super.key});
+  const StatusChip(this.status, {super.key, this.color});
 
   final String status;
+
+  /// Leave empty to pick green or orange from the status.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     const good = ['active', 'approved', 'published', 'forwarded'];
-    final color = good.contains(status)
-        ? AppColors.success
-        : const Color(0xFFB4622A);
+    final color =
+        this.color ??
+            (good.contains(status) ? AppColors.success : const Color(0xFFB4622A));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -249,4 +271,43 @@ class InitialsBox extends StatelessWidget {
       style: AppText.bodyDark.copyWith(fontWeight: FontWeight.w700),
     ),
   );
+}
+
+class StatCard extends StatelessWidget {
+  const StatCard({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.caption,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppColors.navy),
+          const SizedBox(height: 12),
+          Text(label, style: AppText.body),
+          const SizedBox(height: 5),
+          Text(value, style: AppText.sectionTitle),
+          const SizedBox(height: 4),
+          Text(caption, style: AppText.body),
+        ],
+      ),
+    );
+  }
 }

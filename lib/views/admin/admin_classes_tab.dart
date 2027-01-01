@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/admin_repository.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/admin_logic.dart';
 import '../widgets/empty_state.dart';
@@ -10,13 +11,22 @@ import 'admin_widgets.dart';
 
 /// Classes tab: teacher-created classes and subject categories.
 class AdminClassesTab extends StatelessWidget {
-  const AdminClassesTab({super.key});
+  const AdminClassesTab({
+    super.key,
+    required this.subTab,
+    required this.onSubTab,
+  });
+
+  final int subTab;
+  final ValueChanged<int> onSubTab;
 
   @override
   Widget build(BuildContext context) {
-    return const AdminSubTabs(
-      labels: ['Class List', 'Subjects'],
-      pages: [_ClassList(), AdminCategories()],
+    return AdminSubTabs(
+      labels: const ['Class List', 'Subjects'],
+      index: subTab,
+      onChanged: onSubTab,
+      pages: const [_ClassList(), AdminCategories()],
     );
   }
 }
@@ -29,7 +39,12 @@ class _ClassList extends StatelessWidget {
     return AdminData(
       collections: const ['classes'],
       builder: (context, data) {
-        final classes = data['classes']!;
+        // Classes waiting for review come first.
+        final all = data['classes']!;
+        final classes = [
+          ...AdminLogic.pendingApproval(all),
+          ...all.where((c) => AdminLogic.approval(c) != 'pending'),
+        ];
         return AdminPage(
           children: [
             const AdminHeading(
@@ -101,7 +116,7 @@ class _ClassList extends StatelessWidget {
             spacing: 6,
             children: [
               StatusChip(c.text('publishStatus', 'draft')),
-              StatusChip(approval),
+              StatusChip(approval, color: AppColors.accent),
             ],
           ),
           const SizedBox(height: 10),
@@ -125,18 +140,14 @@ class _ClassList extends StatelessWidget {
               Expanded(
                 child: AdminButton.light(
                   'Reject',
-                  onPressed: approval == 'rejected'
-                      ? null
-                      : () => _review(context, c, 'rejected'),
+                  onPressed: () => _review(context, c, 'rejected'),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: AdminButton(
                   'Approve',
-                  onPressed: approval == 'approved'
-                      ? null
-                      : () => _review(context, c, 'approved'),
+                  onPressed: () => _review(context, c, 'approved'),
                 ),
               ),
             ],
