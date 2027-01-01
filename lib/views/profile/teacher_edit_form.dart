@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../../models/academic_levels.dart';
 import '../../models/teacher_options.dart';
@@ -9,7 +10,6 @@ import '../../utils/teacher_validators.dart';
 import '../widgets/form_field_box.dart';
 import '../widgets/section_card.dart';
 
-/// The "Profile information" form shown when a teacher taps "Edit profile".
 class TeacherEditForm extends StatefulWidget {
   const TeacherEditForm({
     super.key,
@@ -18,8 +18,6 @@ class TeacherEditForm extends StatefulWidget {
   });
 
   final UserProfile profile;
-
-
   final VoidCallback onDone;
 
   @override
@@ -60,7 +58,7 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
 
   @override
   void dispose() {
-    for (final c in [
+    for (final controller in [
       _name,
       _phone,
       _location,
@@ -69,7 +67,7 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
       _availability,
       _about,
     ]) {
-      c.dispose();
+      controller.dispose();
     }
 
     super.dispose();
@@ -87,6 +85,14 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
       return;
     }
 
+    if (_levels.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Select at least one teaching level.'),
+        ),
+      );
+      return;
+    }
 
     final store = ProfileStore.instance;
     final base = store.current ?? widget.profile;
@@ -193,9 +199,15 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
                         style: const TextStyle(fontSize: 11),
                       ),
                       selected: _subjects.contains(subject),
-                      onSelected: (yes) => setState(() {
-                        yes ? _subjects.add(subject) : _subjects.remove(subject);
-                      }),
+                      onSelected: (yes) {
+                        setState(() {
+                          if (yes) {
+                            _subjects.add(subject);
+                          } else {
+                            _subjects.remove(subject);
+                          }
+                        });
+                      },
                     ),
                 ],
               ),
@@ -204,6 +216,7 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
 
             Text('Teaching levels', style: AppText.bodyDark),
             const SizedBox(height: 8),
+
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(12),
@@ -218,16 +231,26 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
                 children: [
                   for (final level in AcademicLevels.all)
                     FilterChip(
-                      label: Text(level, style: const TextStyle(fontSize: 11)),
+                      label: Text(
+                        level,
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       selected: _levels.contains(level),
-                      onSelected: (yes) => setState(() {
-                        yes ? _levels.add(level) : _levels.remove(level);
-                      }),
+                      onSelected: (yes) {
+                        setState(() {
+                          if (yes) {
+                            _levels.add(level);
+                          } else {
+                            _levels.remove(level);
+                          }
+                        });
+                      },
                     ),
                 ],
               ),
             ),
             const SizedBox(height: 16),
+
             Text('About you', style: AppText.bodyDark),
             const SizedBox(height: 8),
 
@@ -252,7 +275,10 @@ class _TeacherEditFormState extends State<TeacherEditForm> {
                   ),
                 ),
                 onPressed: _save,
-                child: Text('Save profile', style: AppText.button),
+                child: Text(
+                  'Save profile',
+                  style: AppText.button,
+                ),
               ),
             ),
           ],
