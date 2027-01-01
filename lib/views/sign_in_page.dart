@@ -5,9 +5,10 @@ import 'widgets/mentora_brand.dart';
 import 'widgets/form_field_box.dart';
 import '../models/account_role.dart';
 import '../models/user_profile.dart';
-import '../services/account_status_service.dart';
 import '../services/profile_store.dart';
 import '../services/user_repository.dart';
+import '../services/account_access.dart';
+import 'admin/admin_login_page.dart';
 import '../theme/app_text_styles.dart';
 
 
@@ -44,15 +45,18 @@ class _SignInPageState extends State<SignInPage> {
       return;
     }
 
-    // Blocked or removed accounts cannot use the app (story 5.2).
-    if (await AccountStatusService.isBlocked()) {
-      await UserRepository.instance.signOut();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('This account is blocked. Contact Mentora Admin.')));
-      return;
+    // Stop here if Admin has suspended this account.
+    try {
+      if (await AccountAccess.isSuspended()) {
+        await UserRepository.instance.signOut();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('This account is suspended. Contact Mentora Admin.')));
+        return;
+      }
+    } catch (_) {
+      // The profile load below reports connection problems.
     }
-    if (!mounted) return;
 
     // 2. Read the saved profile (and its role) from Firestore.
     UserProfile? profile;
@@ -198,10 +202,11 @@ class _SignInPageState extends State<SignInPage> {
                                 child: const Text('New to Mentora? Create account'))),
                         Center(
                             child: TextButton(
-                                onPressed: () => ScaffoldMessenger.of(context)
-                                    .showSnackBar(const SnackBar(
-                                    content: Text(
-                                        'Admins: sign in above with your admin email and password.'))),
+                                onPressed: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (_) =>
+                                        const AdminLoginPage())),
                                 child: const Text('Admin Login',
                                     style: TextStyle(
                                         color: Colors.grey,

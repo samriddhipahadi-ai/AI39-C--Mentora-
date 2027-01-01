@@ -3,50 +3,60 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Each person can read and change only their own profile.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Each person manages only their own profile, but can never make
+    // themselves Admin, approve themselves or lift a suspension.
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role in ['student', 'teacher']
+        && !request.resource.data.keys().hasAny(['accountStatus', 'approvalStatus']);
+
+      allow update: if signedIn() && (
+        (request.auth.uid == uid
+          && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['role', 'accountStatus', 'approvalStatus']))
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['accountStatus', 'approvalStatus']))
+      );
     }
 
     // Any signed-in person can read teachers.
     // A teacher can create and edit only their own listing, and nobody can delete one.
     match /teachers/{uid} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == uid;
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid;
       allow delete: if false;
     }
 
-    // ---- Sprint 4 ----
-
-    // Classes (4.2 create, 4.3 edit and delete, 4.1 reads).
-    // A teacher manages only their own classes.
-    match /classes/{classId} {
-      allow read, delete: if request.auth != null
-      && resource.data.teacherId == request.auth.uid;
-      allow create: if request.auth != null
-      && request.resource.data.teacherId == request.auth.uid;
-      allow update: if request.auth != null
-      && resource.data.teacherId == request.auth.uid
-      && request.resource.data.teacherId == request.auth.uid;
+    // Subject categories: everyone signed in can read, only Admin can change.
+    match /categories/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
     }
 
-    // Class schedules (4.4). A teacher manages only their own sessions.
-    match /schedules/{scheduleId} {
-      allow read, delete: if request.auth != null
-      && resource.data.teacherId == request.auth.uid;
-      allow create: if request.auth != null
-      && request.resource.data.teacherId == request.auth.uid;
-      allow update: if request.auth != null
-      && resource.data.teacherId == request.auth.uid
-      && request.resource.data.teacherId == request.auth.uid;
+    // Admin-only records.
+    match /classes/{id} {
+      allow read, write: if isAdmin();
     }
-
-    // Payments (4.5). A teacher can only read their own.
-    // The app cannot write payments yet. Payments are added in a later sprint.
-    match /payments/{paymentId} {
-      allow read: if request.auth != null
-      && resource.data.teacherId == request.auth.uid;
-      allow write: if false;
+    match /enrolments/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /payments/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /announcements/{id} {
+      allow read, write: if isAdmin();
     }
   }
 }
